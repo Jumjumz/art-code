@@ -14,8 +14,8 @@ struct ArtboardBuffer {
 };
 
 // used in canvas renderer and canvas class
-struct ArtboardUtils {
-    static inline VkDescriptorSet artboard_texture = VK_NULL_HANDLE;
+struct CanvasUtils {
+    static inline VkDescriptorSet canvas_texture = VK_NULL_HANDLE;
 };
 
 // used in canvas renderer and text editor wrapper class

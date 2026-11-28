@@ -48,7 +48,7 @@ class CanvasRenderer {
 
     void record_artcode_command(const uint32_t current_frame);
 
-    void update_artboard();
+    void update_canvas();
 
     // NOTE:for future use, this will be used
     // for scaling artboard when zooming

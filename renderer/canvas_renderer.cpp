@@ -1,3 +1,5 @@
+#include "glm/ext/matrix_transform.hpp"
+#include "imgui_internal.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
@@ -230,15 +232,39 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size, bool show_ma
     // transfer data
     this->show_main_ui = show_main_ui;
 
-    // set ubo
+    auto view = glm::mat4(1.0f);
+    {
+        // get canvas center
+        const float center_x = this->vk_buffers.extent.width / 2.0f;
+        const float center_y = this->vk_buffers.extent.height / 2.0f;
+
+        // translate to center
+        view = glm::translate(view, glm::vec3(center_x, center_y, 0.0f));
+
+        // scale to center
+        view =
+            glm::scale(view, glm::vec3(CanvasControls::zoom, CanvasControls::zoom, 1.0f));
+
+        // tanslate back
+        view = glm::translate(view, glm::vec3(-center_x, -center_y, 0.0f));
+
+        // translate to the panning position
+        view = glm::translate(
+            view, glm::vec3(CanvasControls::panning.x, CanvasControls::panning.y, 0.0f));
+    }
+
+    const auto width = artboard_size.x, height = artboard_size.y;
+
     ArtboardBuffer ab_ubo{
-        .proj  = glm::ortho(0.0f, artboard_size.x, artboard_size.y, 0.0f, -1.0f, 1.0f),
-        .view  = glm::mat4(1.0f),
-        .model = glm::mat4(1.0f),
-        .reso  = glm::vec2{artboard_size.x, -artboard_size.y},
-        .ppi   = artboard_size.z,
-        // init data
-        .zoom = 1.0f};
+        .proj = glm::ortho(0.0f, (float)this->vk_buffers.extent.width,
+                           (float)this->vk_buffers.extent.height, 0.0f, -1.0f, 1.0f),
+        .view = view,
+        .model =
+            glm::translate(glm::mat4(1.0f),
+                           glm::vec3((this->vk_buffers.extent.width - width) / 2,
+                                     (this->vk_buffers.extent.height - height) / 2, 0.0f)),
+        .reso = {width, height},
+        .ppi  = artboard_size.z};
 
     // y-flip
     ab_ubo.proj[1][1] *= -1;
@@ -287,7 +313,6 @@ void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
                             vk::PipelineStageFlagBits2::eColorAttachmentOutput,
                             vk::ImageAspectFlagBits::eColor);
 
-    // NOTE:msaa for artboard might not be needed, update
     //  prepare to render canvas
     vk::RenderingAttachmentInfo artboard_attachment_info{};
     artboard_attachment_info.imageView   = *this->vk_buffers.image_views;
@@ -423,26 +448,25 @@ void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
     cmd.end();
 };
 
-void CanvasRenderer::update_artboard() {
-    this->device.waitIdle();
+void CanvasRenderer::update_canvas() {
+    const auto canvas = ImGui::FindWindowByName("##canvas_begin");
+    if (canvas != nullptr || canvas != NULL) {
+        const auto width  = static_cast<uint32_t>(canvas->Size.x);
+        const auto height = static_cast<uint32_t>(canvas->Size.y);
+        if (this->vk_buffers.extent.width != width &&
+            this->vk_buffers.extent.height != height) {
+            this->device.waitIdle();
+            // create image views and msaa image view
+            this->vk_buffers.artboard_create_image(width, height);
+            this->vk_buffers.artboard_create_image_views();
 
-    // NOTE:this updates the images from vk buffers to match the artboard dimensions
-    // also updates the texture for canvas to render the artboard
-    const auto& artboard = Artboard::get_artboard_size();
+            // remove old texture
+            ImGui_ImplVulkan_RemoveTexture(CanvasUtils::canvas_texture);
 
-    auto width  = static_cast<uint32_t>(artboard.x);
-    auto height = static_cast<uint32_t>(artboard.y);
-    if (this->vk_buffers.extent.width != width && this->vk_buffers.extent.height != height) {
-        // create image views and msaa image view
-        this->vk_buffers.artboard_create_image(width, height);
-        this->vk_buffers.artboard_create_image_views();
-
-        // remove old texture
-        ImGui_ImplVulkan_RemoveTexture(ArtboardUtils::artboard_texture);
-
-        // run again after texture removal
-        ArtboardUtils::artboard_texture = ImGui_ImplVulkan_AddTexture(
-            *this->vk_buffers.artboard_sampler, *this->vk_buffers.image_views,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            // run again after texture removal
+            CanvasUtils::canvas_texture = ImGui_ImplVulkan_AddTexture(
+                *this->vk_buffers.artboard_sampler, *this->vk_buffers.image_views,
+                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
     }
 };

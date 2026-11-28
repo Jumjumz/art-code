@@ -59,15 +59,17 @@ void Application::loop() {
             this->canvas.set_canvas_commands();
         }
 
-        // compile shaders
-        if (ShadersCompiled::is_compiled) {
-            this->canvas.reload_pipeline();
-            // update artcode buffer
-            this->canvas.update_artcode_buffers();
-            // update texture
-            this->canvas.update_artboard();
+        if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
+            // compile shaders
+            if (ShadersCompiled::is_compiled) {
+                this->canvas.reload_pipeline();
+                // update artcode buffer
+                this->canvas.update_artcode_buffers();
 
-            ShadersCompiled::is_compiled = false;
+                ShadersCompiled::is_compiled = false;
+            }
+            // update texture
+            this->canvas.update_canvas();
         }
 
         ImGui_ImplVulkan_NewFrame();
