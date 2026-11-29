@@ -28,12 +28,9 @@ void Application::loop() {
             // be update the artboard everytime zoom updates
             // ensure canvas functions are only executed if canvas commands is not nullptr
             if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
-                if (this->canvas.vulkan_init) {
-                    this->canvas.artboard_setup(this->ui_manager.artboard_size,
-                                                this->ui_manager.show_main_ui);
-                    // set to false to not run this if block after init
-                    this->canvas.vulkan_init = false;
-                }
+                this->canvas.artboard_setup(this->ui_manager.artboard_size);
+                // transfer show main ui to canvas
+                this->canvas.show_main_ui = this->ui_manager.show_main_ui;
                 this->canvas.record_artboard_command(this->current_frame);
                 if (this->canvas.buffer_exist())
                     // artcode command
@@ -57,6 +54,8 @@ void Application::loop() {
             // init pipeline and commands
             this->canvas.set_canvas_pipeline();
             this->canvas.set_canvas_commands();
+            // set to false to not run this if block after init
+            this->canvas.vulkan_init = false;
         }
 
         if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
@@ -252,12 +251,12 @@ void Application::record_imgui_command() {
                             vk::ImageAspectFlagBits::eColor);
 
     // prepare to render imgui
-    vk::RenderingAttachmentInfo imgui_attachement_info{};
-    imgui_attachement_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
-    imgui_attachement_info.loadOp      = vk::AttachmentLoadOp::eClear;
-    imgui_attachement_info.storeOp     = vk::AttachmentStoreOp::eStore;
-    imgui_attachement_info.clearValue  = this->clear_color;
-    imgui_attachement_info.imageView =
+    vk::RenderingAttachmentInfo imgui_attachment_info{};
+    imgui_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
+    imgui_attachment_info.loadOp      = vk::AttachmentLoadOp::eClear;
+    imgui_attachment_info.storeOp     = vk::AttachmentStoreOp::eStore;
+    imgui_attachment_info.clearValue  = this->clear_color;
+    imgui_attachment_info.imageView =
         this->swapchain.resources.image_views[this->image_index];
 
     vk::RenderingInfo imgui_rendering_info{};
@@ -265,7 +264,7 @@ void Application::record_imgui_command() {
     imgui_rendering_info.renderArea.extent    = this->swapchain.resources.extent;
     imgui_rendering_info.layerCount           = 1;
     imgui_rendering_info.colorAttachmentCount = 1;
-    imgui_rendering_info.pColorAttachments    = &imgui_attachement_info;
+    imgui_rendering_info.pColorAttachments    = &imgui_attachment_info;
 
     // render imgui
     cmd.beginRendering(imgui_rendering_info);

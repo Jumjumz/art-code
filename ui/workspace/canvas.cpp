@@ -17,12 +17,10 @@ void Canvas::render() {
                  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                      ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar |
                      ImGuiWindowFlags_NoScrollWithMouse);
-    const ImVec2 size = ImGui::GetContentRegionAvail();
 
-    // FIXME:doesnt work as intended
-    // texture passed, update draw list to match what shaders has
     if (CanvasUtils::canvas_texture != VK_NULL_HANDLE) {
-        ImGui::Image((ImTextureID)CanvasUtils::canvas_texture, size);
+        ImGui::Image((ImTextureID)CanvasUtils::canvas_texture,
+                     ImGui::GetContentRegionAvail());
     }
 
     ImGui::End();

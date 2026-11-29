@@ -1,5 +1,3 @@
-#include "glm/ext/matrix_transform.hpp"
-#include "imgui_internal.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
@@ -7,7 +5,9 @@
 #include "vk_types.hpp"
 
 #include "canvas_renderer.hpp"
+#include "glm/ext/matrix_transform.hpp"
 #include "imgui_impl_vulkan.h"
+#include "imgui_internal.h"
 #include "nav_items.hpp"
 #include "transition_image.hpp"
 #include <GLFW/glfw3.h>
@@ -228,10 +228,7 @@ void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
         });
 };
 
-void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size, bool show_main_ui) {
-    // transfer data
-    this->show_main_ui = show_main_ui;
-
+void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
     auto view = glm::mat4(1.0f);
     {
         // get canvas center
@@ -266,9 +263,7 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size, bool show_ma
         .reso = {width, height},
         .ppi  = artboard_size.z};
 
-    // y-flip
-    ab_ubo.proj[1][1] *= -1;
-
+    // TODO:ubo updated, upadte shaders
     memcpy(this->vk_buffers.artboard_uniform_buffer_mapped, &ab_ubo, sizeof(ab_ubo));
 };
 
@@ -338,31 +333,21 @@ void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
                            this->graphics_pipeline->layout, 0,
                            *this->artboard_commands->artboard_descriptor_set[0], nullptr);
 
-    // init push constant data
+    // TODO:set the bg_color in PushConstants to a white bg
+    //  init push constant data
     if (this->push_constants.empty()) {
-        PushConstants partial{};
+        PushConstants partial{.bg_color = glm::vec4(1.0f)};
         this->push_constants.push_back(partial);
-    }
-
-    // updates clear color to bg_color
-    // same color calculation in shader
-    {
-        const auto&     bg_color = this->push_constants[0].bg_color;
-        const glm::vec3 color =
-            glm::pow(glm::vec3{bg_color.r, bg_color.g, bg_color.b}, glm::vec3{2.2f});
-
-        this->clear_color = {color.r, color.g, color.b, bg_color.a};
     }
 
     // only needs the first index..
     cmd.pushConstants<PushConstants>(*this->graphics_pipeline->layout,
                                      vk::ShaderStageFlagBits::eFragment, 0,
                                      this->push_constants[0]);
-
+    // TODO:use artboard width and height
     cmd.setViewport(
         0, vk::Viewport{0.0f, 0.0f, static_cast<float>(this->vk_buffers.extent.width),
                         static_cast<float>(this->vk_buffers.extent.height), 0.0f, 1.0f});
-
     cmd.setScissor(
         0, vk::Rect2D{vk::Offset2D{0, 0}, vk::Extent2D{this->vk_buffers.extent.width,
                                                        this->vk_buffers.extent.height}});
@@ -388,12 +373,11 @@ void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
     // render
     cmd.begin({});
 
-    vk::RenderingAttachmentInfo artcode_attachement_info{};
-    artcode_attachement_info.imageView   = *this->vk_buffers.image_views;
-    artcode_attachement_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
-    artcode_attachement_info.loadOp      = vk::AttachmentLoadOp::eClear;
-    artcode_attachement_info.storeOp     = vk::AttachmentStoreOp::eDontCare;
-    artcode_attachement_info.clearValue  = this->clear_color;
+    vk::RenderingAttachmentInfo artcode_attachment_info{};
+    artcode_attachment_info.imageView   = *this->vk_buffers.image_views;
+    artcode_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
+    artcode_attachment_info.loadOp      = vk::AttachmentLoadOp::eLoad;
+    artcode_attachment_info.storeOp     = vk::AttachmentStoreOp::eDontCare;
 
     vk::RenderingInfo artcode_rendering_info{};
     artcode_rendering_info.renderArea.offset = this->offset;
@@ -401,7 +385,7 @@ void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
         vk::Extent2D{this->vk_buffers.extent.width, this->vk_buffers.extent.height};
     artcode_rendering_info.layerCount           = 1;
     artcode_rendering_info.colorAttachmentCount = 1;
-    artcode_rendering_info.pColorAttachments    = &artcode_attachement_info;
+    artcode_rendering_info.pColorAttachments    = &artcode_attachment_info;
 
     // render canvas
     cmd.beginRendering(artcode_rendering_info);
@@ -450,10 +434,10 @@ void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
 
 void CanvasRenderer::update_canvas() {
     const auto canvas = ImGui::FindWindowByName("##canvas_begin");
-    if (canvas != nullptr || canvas != NULL) {
+    if (canvas != nullptr) {
         const auto width  = static_cast<uint32_t>(canvas->Size.x);
         const auto height = static_cast<uint32_t>(canvas->Size.y);
-        if (this->vk_buffers.extent.width != width &&
+        if (this->vk_buffers.extent.width != width ||
             this->vk_buffers.extent.height != height) {
             this->device.waitIdle();
             // create image views and msaa image view

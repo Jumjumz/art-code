@@ -26,7 +26,8 @@ class CanvasRenderer {
     std::unique_ptr<VulkanArtboard>  artboard_commands;
     std::unique_ptr<ArtcodeCommands> artcode_commands;
 
-    bool vulkan_init = true;
+    bool vulkan_init  = true;
+    bool show_main_ui = false;
 
     void set_canvas_pipeline();
 
@@ -42,7 +43,7 @@ class CanvasRenderer {
 
     void canvas_events(GLFWwindow* app_window);
 
-    void artboard_setup(const glm::vec3& artboard_size, bool show_main_ui);
+    void artboard_setup(const glm::vec3& artboard_size);
 
     void record_artboard_command(const uint32_t current_frame);
 
@@ -64,8 +65,6 @@ class CanvasRenderer {
     const uint32_t* app_width;
 
     VulkanBuffers vk_buffers;
-
-    bool show_main_ui = false;
     // key inputs
     bool ctrl_pressed       = false;
     bool spacebar_pressed   = false;
@@ -73,6 +72,6 @@ class CanvasRenderer {
 
     std::vector<PushConstants> push_constants = {};
 
-    vk::ClearColorValue clear_color = {1.0f, 1.0f, 1.0f, 1.0f};
+    vk::ClearColorValue clear_color = {0.0f, 0.0f, 0.0f, 1.0f};
     const vk::Offset2D  offset      = {0, 0};
 };
