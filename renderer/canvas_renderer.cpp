@@ -127,6 +127,7 @@ bool CanvasRenderer::buffer_exist() const {
     return false;
 };
 
+// FIXME:fix issue where at zoom 8-12x, panning is way too fast!
 void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
     // set window user pointer at the beginning
     glfwSetWindowUserPointer(app_window, this);
@@ -247,14 +248,14 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
 
         // translate to the panning position
         view = glm::translate(
-            view, glm::vec3(CanvasControls::panning.x, CanvasControls::panning.y, 0.0f));
+            view, glm::vec3(CanvasControls::panning.x, -CanvasControls::panning.y, 0.0f));
     }
 
     const auto width = artboard_size.x, height = artboard_size.y;
 
     ArtboardBuffer ab_ubo{
-        .proj = glm::ortho(0.0f, (float)this->vk_buffers.extent.width,
-                           (float)this->vk_buffers.extent.height, 0.0f, -1.0f, 1.0f),
+        .proj = glm::ortho(0.0f, static_cast<float>(this->vk_buffers.extent.width), 0.0f,
+                           static_cast<float>(this->vk_buffers.extent.height), -1.0f, 1.0f),
         .view = view,
         .model =
             glm::translate(glm::mat4(1.0f),
@@ -263,11 +264,11 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
         .reso = {width, height},
         .ppi  = artboard_size.z};
 
-    // TODO:ubo updated, upadte shaders
     memcpy(this->vk_buffers.artboard_uniform_buffer_mapped, &ab_ubo, sizeof(ab_ubo));
 };
 
 // FIXME:saving a png is way too slow!
+// Should only save the artboard and not the entire extent!
 void CanvasRenderer::save_art() {
     if (SaveFile::has_path) {
         const auto width      = static_cast<int>(this->vk_buffers.extent.width);
@@ -344,7 +345,6 @@ void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
     cmd.pushConstants<PushConstants>(*this->graphics_pipeline->layout,
                                      vk::ShaderStageFlagBits::eFragment, 0,
                                      this->push_constants[0]);
-    // TODO:use artboard width and height
     cmd.setViewport(
         0, vk::Viewport{0.0f, 0.0f, static_cast<float>(this->vk_buffers.extent.width),
                         static_cast<float>(this->vk_buffers.extent.height), 0.0f, 1.0f});

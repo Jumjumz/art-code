@@ -41,8 +41,6 @@ int ray_cross      (vec2 p, vec2 a,  vec2 b);
 // helper functions
 vec2 original_position();
 
-// FIXME:fix render issue when zooming, it looks like it misaligns
-// or the AA is jagged in certain zoom values
 void main() {
   vec3 color  = constant.color.rgb;
   float alpha = constant.color.a;
@@ -59,8 +57,6 @@ void main() {
   vec2 orig_pos = original_position();
   vec2 center   = vec2(0.0f, 0.0f);
   vec2 p        = vec2(0.0f, 0.0f);
-  // set pos to ubo coord
-  pos.y += ubo.reso.y;
 
   const float stroke = fill == 0 ? constant.stroke : 0.0f;
   // NOTE:pen has a different stroke because along the path d
@@ -86,11 +82,6 @@ void main() {
     vec2 p1 = constant.p1;
     vec2 p2 = constant.p2;
 
-    // normalize to ubo coordinates
-    p0.y += ubo.reso.y;
-    p1.y += ubo.reso.y;
-    p2.y += ubo.reso.y;
-
     // free form triangle
     d = sdf_triangle( orig_pos, p0, p1, p2 );
   } else if (shape == 3) {
@@ -102,11 +93,6 @@ void main() {
         vec2 p0 = pen_ssbo.data[i + 0].position + stroke; // + 0 for format
         vec2 p1 = pen_ssbo.data[i + 1].position + stroke; // handle
         vec2 p2 = pen_ssbo.data[i + 2].position + stroke;
-
-        // normalize to ubo coordinates
-        p0.y += ubo.reso.y;
-        p1.y += ubo.reso.y;
-        p2.y += ubo.reso.y;
 
         // offset to pen strokes
         p0 -= pen_stroke;
@@ -120,10 +106,6 @@ void main() {
         // add stroke to the positions as mesh added a padding + stroke
         vec2 a = pen_ssbo.data[i].position + stroke;
         vec2 b = pen_ssbo.data[i + 1].position + stroke;
-
-        // normalize to ubo coordinates
-        a.y += ubo.reso.y;
-        b.y += ubo.reso.y;
 
         // offset to pen strokes
         a -= pen_stroke;

@@ -69,15 +69,13 @@ void main() {
 
 // implementations
 vec2[6] shape_mesh() {
-// NOTE:add stroke in padding for pen instances
+  // NOTE:added stroke in padding for pen instances
   // this fixes render issues for stroke and mesh size
   // making the mesh size dynamic depending on stroke value
   const vec2 mesh_size = constant.mesh_size;
-  vec2 position        = constant.pos;
+  const vec2 position  = constant.pos;
 
   padding = (constant.fill == 0 && constant.shape_type == 3) ? constant.stroke + 20.0f : 20.0f;
-  // set position to ubo coord
-  position.y += ubo.reso.y;
   vec2 positions[6] = vec2[](
     vec2( position.x - padding, position.y - padding),
     vec2( ( position.x + mesh_size.x ) + padding, position.y - padding  ),
