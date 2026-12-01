@@ -127,7 +127,6 @@ bool CanvasRenderer::buffer_exist() const {
     return false;
 };
 
-// FIXME:fix issue where at zoom 8-12x, panning is way too fast!
 void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
     // set window user pointer at the beginning
     glfwSetWindowUserPointer(app_window, this);
@@ -141,23 +140,24 @@ void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
             if (!canvas->show_main_ui)
                 return;
 
-            auto dx = static_cast<float>(x_pos) - CanvasControls::mouse_last_pos.x;
-            auto dy = static_cast<float>(y_pos) - CanvasControls::mouse_last_pos.y;
+            const auto dx = static_cast<float>(x_pos) - CanvasControls::mouse_last_pos.x;
+            const auto dy = static_cast<float>(y_pos) - CanvasControls::mouse_last_pos.y;
 
             // update last position
             CanvasControls::mouse_last_pos.x = static_cast<float>(x_pos);
             CanvasControls::mouse_last_pos.y = static_cast<float>(y_pos);
 
-            // uses swapchain width (window width) for the save controls
             if (CanvasControls::mouse_last_pos.x < *canvas->app_width) {
                 if (canvas->spacebar_pressed && canvas->left_click_pressed) {
-                    CanvasControls::panning.x += dx * 1.0f;
-                    CanvasControls::panning.y += -dy * 1.0f;
+                    // speed depends on zoom level
+                    CanvasControls::panning.x += dx / CanvasControls::zoom;
+                    CanvasControls::panning.y += -dy / CanvasControls::zoom;
 
                     // add extra space in both ends of width and height
                     static constexpr float EXTRA_SPACE = 50.0f;
-                    auto width  = static_cast<float>(canvas->vk_buffers.extent.width);
-                    auto height = static_cast<float>(canvas->vk_buffers.extent.height);
+                    const auto width = static_cast<float>(canvas->vk_buffers.extent.width);
+                    const auto height =
+                        static_cast<float>(canvas->vk_buffers.extent.height);
 
                     CanvasControls::panning =
                         glm::clamp(CanvasControls::panning,
@@ -187,14 +187,6 @@ void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
                     canvas->spacebar_pressed = true;
                 if (action == GLFW_RELEASE)
                     canvas->spacebar_pressed = false;
-            }
-
-            // for text editor
-            if (canvas->ctrl_pressed) {
-                if (key == GLFW_KEY_S) {
-                    if (action == GLFW_PRESS)
-                        TextEditorUtils::is_file_save = true;
-                }
             }
         });
 

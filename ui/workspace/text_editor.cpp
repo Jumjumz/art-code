@@ -1,9 +1,7 @@
 #include "text_editor.hpp"
 #include "nav_items.hpp"
-#include "vk_types.hpp"
 
 #include <fstream>
-#include <iostream>
 
 // TODO:remove this
 // have the program interact with external text editors i.e vs code, nvim etc.
@@ -105,9 +103,6 @@ void TextEditorWrapper::render() {
 
     // display file browser modal
     this->file_explorer.Display();
-
-    // save code
-    save_written_code();
 };
 
 void TextEditorWrapper::set_font() {
@@ -138,24 +133,4 @@ void TextEditorWrapper::read_code() {
 
     // set the codes once
     this->editor.SetText(content);
-};
-
-void TextEditorWrapper::save_written_code() {
-    // update the file
-    if (TextEditorUtils::is_file_save) {
-        std::ofstream write(this->selected_file);
-
-        if (write.is_open()) {
-            // read the entire code as string
-            write << this->editor.GetText();
-            write.close();
-
-            std::cout << "File saved!" << std::endl;
-        } else {
-            std::cerr << "Cannot write on this file" << std::endl;
-        }
-
-        // rest state of file save
-        TextEditorUtils::is_file_save = false;
-    }
 };

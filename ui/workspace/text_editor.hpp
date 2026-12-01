@@ -3,6 +3,7 @@
 #include "TextEditor.h"
 #include <imfilebrowser.h>
 
+// TODO:completely remove this class!
 class TextEditorWrapper {
   public:
     TextEditorWrapper();
@@ -30,8 +31,6 @@ class TextEditorWrapper {
     void set_language();
 
     void read_code();
-
-    void save_written_code();
 
     const std::vector<std::tuple<std::string, std::string>> side_panel_contents = {
         {"Exp", "Ctrl+x"}};
