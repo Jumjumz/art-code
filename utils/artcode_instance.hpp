@@ -55,19 +55,19 @@ struct DistortData {
 };
 
 struct PushConstants {
-    Vec4  bg_color;
-    Vec4  color;
-    Vec2  pos;
-    Vec2  shape_data;
-    Vec2  mesh_size;
-    Vec2  p0;
-    Vec2  p1;
-    Vec2  p2;
-    float stroke;
-    float rotate;
-    int   fill;
-    int   distort;
-    int   shape_type;
+    Vec4  bg_color   = Vec4{1.0f};
+    Vec4  color      = Vec4{1.0f};
+    Vec2  pos        = Vec2{0.0f};
+    Vec2  shape_data = Vec2{0.0f};
+    Vec2  mesh_size  = Vec2{1.0f};
+    Vec2  p0         = Vec2{0.0f};
+    Vec2  p1         = Vec2{1.0f};
+    Vec2  p2         = Vec2{1.0f};
+    float stroke     = 10.0f;
+    float rotate     = 0.0f;
+    int   fill       = 0;
+    int   distort    = 0;
+    int   shape_type = 0;
 };
 
 namespace Shared {

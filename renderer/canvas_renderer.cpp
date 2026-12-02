@@ -116,6 +116,7 @@ void CanvasRenderer::update_artcode_buffers() {
 };
 
 // NOTE:distort_data and pen_data should not be empty at this point as
+// unless shared memory failed which also has its own check for failures
 // shared memory has always 1 item in the array
 // this function only works if artcode_buffer is initialized first
 // this pushes the artcode command buffers in render loop
@@ -153,16 +154,16 @@ void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
                     CanvasControls::panning.x += dx / CanvasControls::zoom;
                     CanvasControls::panning.y += -dy / CanvasControls::zoom;
 
-                    // add extra space in both ends of width and height
-                    static constexpr float EXTRA_SPACE = 50.0f;
-                    const auto width = static_cast<float>(canvas->vk_buffers.extent.width);
+                    // devided by 2 for the artboard to not completely
+                    // disappear when panning in window edges
+                    const auto width =
+                        static_cast<float>(canvas->vk_buffers.extent.width) / 2.0f;
                     const auto height =
-                        static_cast<float>(canvas->vk_buffers.extent.height);
+                        static_cast<float>(canvas->vk_buffers.extent.height) / 2.0f;
 
                     CanvasControls::panning =
-                        glm::clamp(CanvasControls::panning,
-                                   glm::vec2(-width + EXTRA_SPACE, -height + EXTRA_SPACE),
-                                   glm::vec2(width + EXTRA_SPACE, height + EXTRA_SPACE));
+                        glm::clamp(CanvasControls::panning, glm::vec2(-width, -height),
+                                   glm::vec2(width, height));
                 }
             }
         });
@@ -249,10 +250,10 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
         .proj = glm::ortho(0.0f, static_cast<float>(this->vk_buffers.extent.width), 0.0f,
                            static_cast<float>(this->vk_buffers.extent.height), -1.0f, 1.0f),
         .view = view,
-        .model =
-            glm::translate(glm::mat4(1.0f),
-                           glm::vec3((this->vk_buffers.extent.width - width) / 2,
-                                     (this->vk_buffers.extent.height - height) / 2, 0.0f)),
+        .model = glm::translate(glm::mat4(1.0f),
+                                glm::vec3((this->vk_buffers.extent.width - width) / 2.0f,
+                                          (this->vk_buffers.extent.height - height) / 2.0f,
+                                          0.0f)),
         .reso = {width, height},
         .ppi  = artboard_size.z};
 
@@ -326,10 +327,9 @@ void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
                            this->graphics_pipeline->layout, 0,
                            *this->artboard_commands->artboard_descriptor_set[0], nullptr);
 
-    // TODO:set the bg_color in PushConstants to a white bg
     //  init push constant data
     if (this->push_constants.empty()) {
-        PushConstants partial{.bg_color = glm::vec4(1.0f)};
+        PushConstants partial{};
         this->push_constants.push_back(partial);
     }
 
