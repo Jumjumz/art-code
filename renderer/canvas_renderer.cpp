@@ -51,7 +51,7 @@ void CanvasRenderer::set_canvas_commands() {
     // skew and pen ssbo
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
-        this->artcode_commands->artcode_command_pool, this->vk_buffers.images,
+        this->artcode_commands->artcode_command_pool,
         this->artcode_commands->artcode_descriptor_sets);
 };
 
@@ -261,15 +261,21 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
 };
 
 // FIXME:saving a png is way too slow!
-// Should only save the artboard and not the entire extent!
+// should only save the artboard and not the entire extent!
 void CanvasRenderer::save_art() {
     if (SaveFile::has_path) {
-        const auto width      = static_cast<int>(this->vk_buffers.extent.width);
-        const auto height     = static_cast<int>(this->vk_buffers.extent.height);
+        // TODO:artboard needs its own image for a correct image export
+        const auto& artboard = Artboard::get_artboard_size();
+
+        const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
+                                              static_cast<uint32_t>(artboard.y), 1};
+
+        const auto width      = static_cast<int>(artboard_extent.width);
+        const auto height     = static_cast<int>(artboard_extent.height);
         const auto image_size = width * height * 4;
 
-        auto staging_memory = this->artcode_buffer->create_export_image_buffer(
-            this->vk_buffers.extent, image_size);
+        auto staging_memory =
+            this->artcode_buffer->create_export_image_buffer(artboard_extent, image_size);
 
         void* data = staging_memory.mapMemory(0, image_size);
 
@@ -433,8 +439,8 @@ void CanvasRenderer::update_canvas() {
             this->vk_buffers.extent.height != height) {
             this->device.waitIdle();
             // create image views and msaa image view
-            this->vk_buffers.artboard_create_image(width, height);
-            this->vk_buffers.artboard_create_image_views();
+            this->vk_buffers.canvas_create_image(width, height);
+            this->vk_buffers.canvas_create_image_views();
 
             // remove old texture
             ImGui_ImplVulkan_RemoveTexture(CanvasUtils::canvas_texture);

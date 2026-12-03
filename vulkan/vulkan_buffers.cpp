@@ -5,13 +5,13 @@ VulkanBuffers::VulkanBuffers(const vk::raii::PhysicalDevice& physical_device,
                              const vk::raii::Device&         device)
     : physical_device(physical_device),
       device(device) {
-    artboard_create_image(500, 500);
-    artboard_create_image_views();
-    artboard_create_buffer();
-    artboard_create_sampler();
+    canvas_create_image(500, 500);
+    canvas_create_image_views();
+    canvas_create_buffer();
+    canvas_create_sampler();
 };
 
-void VulkanBuffers::artboard_create_image(const uint32_t& width, const uint32_t& height) {
+void VulkanBuffers::canvas_create_image(const uint32_t& width, const uint32_t& height) {
     this->extent = vk::Extent3D{width, height, 1};
 
     vk::ImageCreateInfo image_info{};
@@ -29,10 +29,10 @@ void VulkanBuffers::artboard_create_image(const uint32_t& width, const uint32_t&
 
     this->images = vk::raii::Image{this->device, image_info, nullptr};
 
-    artboard_create_image_memory();
+    canvas_create_image_memory();
 };
 
-void VulkanBuffers::artboard_create_image_memory() {
+void VulkanBuffers::canvas_create_image_memory() {
     auto mem_req = this->images.getMemoryRequirements();
 
     vk::MemoryAllocateInfo alloc_info{};
@@ -45,7 +45,7 @@ void VulkanBuffers::artboard_create_image_memory() {
     this->images.bindMemory(this->artboard_image_memory, 0);
 };
 
-void VulkanBuffers::artboard_create_image_views() {
+void VulkanBuffers::canvas_create_image_views() {
     this->image_format = vk::Format::eR8G8B8A8Srgb;
 
     vk::ImageViewCreateInfo image_view_info{};
@@ -61,7 +61,7 @@ void VulkanBuffers::artboard_create_image_views() {
     this->image_views = vk::raii::ImageView{this->device, image_view_info, nullptr};
 };
 
-void VulkanBuffers::artboard_create_buffer() {
+void VulkanBuffers::canvas_create_buffer() {
     vk::BufferCreateInfo buffer_info{};
     buffer_info.size        = sizeof(ArtboardBuffer);
     buffer_info.usage       = vk::BufferUsageFlagBits::eUniformBuffer;
@@ -87,7 +87,7 @@ void VulkanBuffers::artboard_create_buffer() {
         this->artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
 };
 
-void VulkanBuffers::artboard_create_sampler() {
+void VulkanBuffers::canvas_create_sampler() {
     vk::SamplerCreateInfo sampler_info{};
     sampler_info.magFilter    = vk::Filter::eNearest;
     sampler_info.minFilter    = vk::Filter::eNearest;

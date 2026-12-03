@@ -10,8 +10,8 @@ class ArtcodeBuffer {
     ArtcodeBuffer(const vk::raii::PhysicalDevice& phys_device,
                   const vk::raii::Device& device, const vk::raii::Queue& graphics_queue,
                   const vk::raii::CommandPool&                cmd_pool,
-                  const vk::raii::Image&                      artboard_image,
                   const std::vector<vk::raii::DescriptorSet>& descriptor_sets);
+
     std::vector<vk::raii::Buffer>       distort_ssbo_buffers  = {};
     std::vector<vk::raii::DeviceMemory> distort_ssbo_memories = {};
 
@@ -21,9 +21,17 @@ class ArtcodeBuffer {
     std::vector<std::vector<DistortPos>> distort_data = {};
     std::vector<std::vector<PHandle>>    pen_data     = {};
 
+    vk::raii::Image        artboard_image                 = nullptr;
+    vk::raii::DeviceMemory artboard_image_memory          = nullptr;
+    vk::raii::ImageView    artboard_image_views           = nullptr;
+    vk::raii::Buffer       artboard_uniform_buffer        = nullptr;
+    vk::raii::DeviceMemory artboard_uniform_buffer_memory = nullptr;
+
     void create_distort_ssbo_buffer();
 
     void create_pen_ssbo_buffer();
+
+    void create_artboard_image();
 
     [[nodiscard]]
     vk::raii::DeviceMemory create_export_image_buffer(const vk::Extent3D&  extent,
@@ -34,9 +42,14 @@ class ArtcodeBuffer {
     const vk::raii::Device&         device;
     const vk::raii::Queue&          graphics_queue;
     const vk::raii::CommandPool&    cmd_pool;
-    const vk::raii::Image&          artboard_image;
 
     const std::vector<vk::raii::DescriptorSet>& descriptor_sets;
+
+    void create_artboard_image_memory();
+
+    void create_artboard_image_views();
+
+    void create_artboard_buffer();
 
     uint32_t find_memory_type(uint32_t type_filter, vk::MemoryPropertyFlags properties);
 

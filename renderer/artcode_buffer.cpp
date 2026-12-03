@@ -5,13 +5,11 @@ ArtcodeBuffer::ArtcodeBuffer(const vk::raii::PhysicalDevice&             phys_de
                              const vk::raii::Device&                     device,
                              const vk::raii::Queue&                      graphics_queue,
                              const vk::raii::CommandPool&                cmd_pool,
-                             const vk::raii::Image&                      artboard_image,
                              const std::vector<vk::raii::DescriptorSet>& descriptor_sets)
     : phys_device(phys_device),
       device(device),
       graphics_queue(graphics_queue),
       cmd_pool(cmd_pool),
-      artboard_image(artboard_image),
       descriptor_sets(descriptor_sets) {};
 
 void ArtcodeBuffer::create_distort_ssbo_buffer() {
