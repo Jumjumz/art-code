@@ -1,3 +1,4 @@
+#include <cstring>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
@@ -260,7 +261,7 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
     memcpy(this->vk_buffers.artboard_uniform_buffer_mapped, &ab_ubo, sizeof(ab_ubo));
 };
 
-// FIXME:saving a png is way too slow!
+// FIXME:doesnt work! saving a png is way too slow!
 // should only save the artboard and not the entire extent!
 void CanvasRenderer::save_art() {
     if (SaveFile::has_path) {
@@ -270,8 +271,29 @@ void CanvasRenderer::save_art() {
         const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
                                               static_cast<uint32_t>(artboard.y), 1};
 
-        const auto width      = static_cast<int>(artboard_extent.width);
-        const auto height     = static_cast<int>(artboard_extent.height);
+        const auto width  = static_cast<int>(artboard_extent.width);
+        const auto height = static_cast<int>(artboard_extent.height);
+        {
+            // removed the old state of mapped
+            this->artcode_buffer->artboard_uniform_buffer_mapped = nullptr;
+            // create image and image views
+            this->artcode_buffer->create_artboard_image(artboard_extent);
+            this->artcode_buffer->create_artboard_image_views();
+            // run the buffer
+            this->artcode_buffer->create_artboard_buffer();
+
+            // use the ubo in a non zoom and pan state
+            ArtboardBuffer ab_ubo{
+                .proj  = glm::ortho(0.0f, artboard.x, 0.0f, artboard.y, -1.0f, 1.0f),
+                .view  = glm::mat4(1.0f),
+                .model = glm::mat4(1.0f),
+                .reso  = {artboard.x, artboard.y},
+                .ppi   = 72};
+
+            memcpy(this->artcode_buffer->artboard_uniform_buffer_mapped, &ab_ubo,
+                   sizeof(ab_ubo));
+        }
+
         const auto image_size = width * height * 4;
 
         auto staging_memory =

@@ -21,17 +21,20 @@ class ArtcodeBuffer {
     std::vector<std::vector<DistortPos>> distort_data = {};
     std::vector<std::vector<PHandle>>    pen_data     = {};
 
-    vk::raii::Image        artboard_image                 = nullptr;
-    vk::raii::DeviceMemory artboard_image_memory          = nullptr;
-    vk::raii::ImageView    artboard_image_views           = nullptr;
-    vk::raii::Buffer       artboard_uniform_buffer        = nullptr;
-    vk::raii::DeviceMemory artboard_uniform_buffer_memory = nullptr;
+    vk::raii::Image     artboard_image       = nullptr;
+    vk::raii::ImageView artboard_image_views = nullptr;
+
+    void* artboard_uniform_buffer_mapped = nullptr;
 
     void create_distort_ssbo_buffer();
 
     void create_pen_ssbo_buffer();
 
-    void create_artboard_image();
+    void create_artboard_image(vk::Extent3D extent);
+
+    void create_artboard_image_views();
+
+    void create_artboard_buffer();
 
     [[nodiscard]]
     vk::raii::DeviceMemory create_export_image_buffer(const vk::Extent3D&  extent,
@@ -46,10 +49,6 @@ class ArtcodeBuffer {
     const std::vector<vk::raii::DescriptorSet>& descriptor_sets;
 
     void create_artboard_image_memory();
-
-    void create_artboard_image_views();
-
-    void create_artboard_buffer();
 
     uint32_t find_memory_type(uint32_t type_filter, vk::MemoryPropertyFlags properties);
 

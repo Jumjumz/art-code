@@ -1,4 +1,5 @@
 #include "artcode_buffer.hpp"
+#include "vk_types.hpp"
 #include <cstring>
 
 ArtcodeBuffer::ArtcodeBuffer(const vk::raii::PhysicalDevice&             phys_device,
@@ -129,6 +130,82 @@ void ArtcodeBuffer::create_pen_ssbo_buffer() {
     this->device.updateDescriptorSets(writes, {});
 };
 
+void ArtcodeBuffer::create_artboard_image(vk::Extent3D extent) {
+    vk::ImageCreateInfo image_info{};
+    image_info.imageType     = vk::ImageType::e2D;
+    image_info.format        = vk::Format::eR8G8B8A8Srgb;
+    image_info.extent        = extent;
+    image_info.mipLevels     = 1;
+    image_info.arrayLayers   = 1;
+    image_info.samples       = vk::SampleCountFlagBits::e1;
+    image_info.tiling        = vk::ImageTiling::eOptimal;
+    image_info.usage         = vk::ImageUsageFlagBits::eColorAttachment |
+                               vk::ImageUsageFlagBits::eSampled |
+                               vk::ImageUsageFlagBits::eTransferSrc;
+    image_info.initialLayout = vk::ImageLayout::eUndefined;
+
+    this->artboard_image = vk::raii::Image{this->device, image_info, nullptr};
+
+    create_artboard_image_memory();
+};
+
+void ArtcodeBuffer::create_artboard_image_memory() {
+    auto mem_req = this->artboard_image.getMemoryRequirements();
+
+    vk::MemoryAllocateInfo alloc_info{};
+    alloc_info.allocationSize = mem_req.size;
+    alloc_info.memoryTypeIndex =
+        find_memory_type(mem_req.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+
+    auto artboard_image_memory = vk::raii::DeviceMemory{this->device, alloc_info, nullptr};
+    // destroy old memory
+    this->artboard_image.bindMemory(artboard_image_memory, 0);
+};
+
+void ArtcodeBuffer::create_artboard_image_views() {
+    const auto image_format = vk::Format::eR8G8B8A8Srgb;
+
+    vk::ImageViewCreateInfo image_view_info{};
+    image_view_info.format                          = image_format;
+    image_view_info.image                           = *this->artboard_image;
+    image_view_info.viewType                        = vk::ImageViewType::e2D;
+    image_view_info.subresourceRange.aspectMask     = vk::ImageAspectFlagBits::eColor;
+    image_view_info.subresourceRange.baseMipLevel   = 0;
+    image_view_info.subresourceRange.levelCount     = 1;
+    image_view_info.subresourceRange.baseArrayLayer = 0;
+    image_view_info.subresourceRange.layerCount     = 1;
+
+    this->artboard_image_views =
+        vk::raii::ImageView{this->device, image_view_info, nullptr};
+};
+
+void ArtcodeBuffer::create_artboard_buffer() {
+    vk::BufferCreateInfo buffer_info{};
+    buffer_info.size        = sizeof(ArtboardBuffer);
+    buffer_info.usage       = vk::BufferUsageFlagBits::eUniformBuffer;
+    buffer_info.sharingMode = vk::SharingMode::eExclusive;
+
+    auto artboard_uniform_buffer = vk::raii::Buffer{this->device, buffer_info, nullptr};
+
+    // allocate memory to the uniform buffer
+    vk::MemoryRequirements mem_requirements =
+        artboard_uniform_buffer.getMemoryRequirements();
+
+    vk::MemoryAllocateInfo mem_alloc_info{};
+    mem_alloc_info.allocationSize  = mem_requirements.size;
+    mem_alloc_info.memoryTypeIndex = find_memory_type(
+        mem_requirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible |
+                                             vk::MemoryPropertyFlagBits::eHostCoherent);
+
+    auto artboard_uniform_buffer_memory =
+        vk::raii::DeviceMemory{this->device, mem_alloc_info, nullptr};
+
+    artboard_uniform_buffer.bindMemory(artboard_uniform_buffer_memory, 0);
+
+    this->artboard_uniform_buffer_mapped =
+        artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
+};
+
 [[nodiscard]]
 vk::raii::DeviceMemory
 ArtcodeBuffer::create_export_image_buffer(const vk::Extent3D&  extent,
@@ -172,7 +249,7 @@ ArtcodeBuffer::create_export_image_buffer(const vk::Extent3D&  extent,
 
     // transition artboard image
     vk::ImageMemoryBarrier barrier{};
-    barrier.oldLayout                       = vk::ImageLayout::eShaderReadOnlyOptimal;
+    barrier.oldLayout                       = vk::ImageLayout::eUndefined;
     barrier.newLayout                       = vk::ImageLayout::eTransferSrcOptimal;
     barrier.srcQueueFamilyIndex             = vk::QueueFamilyIgnored;
     barrier.dstQueueFamilyIndex             = vk::QueueFamilyIgnored;
