@@ -53,7 +53,8 @@ void CanvasRenderer::set_canvas_commands() {
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
         this->artcode_commands->artcode_command_pool,
-        this->artcode_commands->artcode_descriptor_sets);
+        this->artcode_commands->artcode_descriptor_sets,
+        this->artcode_pipeline->artcode_pipeline, this->artcode_pipeline->layout);
 };
 
 void CanvasRenderer::reload_pipeline() {
@@ -282,6 +283,7 @@ void CanvasRenderer::save_art() {
             // run the buffer
             this->artcode_buffer->create_artboard_buffer();
 
+            // TODO:use the artboard ppi
             // use the ubo in a non zoom and pan state
             ArtboardBuffer ab_ubo{
                 .proj  = glm::ortho(0.0f, artboard.x, 0.0f, artboard.y, -1.0f, 1.0f),

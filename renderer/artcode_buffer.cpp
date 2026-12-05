@@ -1,4 +1,5 @@
 #include "artcode_buffer.hpp"
+#include "transition_image.hpp"
 #include "vk_types.hpp"
 #include <cstring>
 
@@ -6,12 +7,16 @@ ArtcodeBuffer::ArtcodeBuffer(const vk::raii::PhysicalDevice&             phys_de
                              const vk::raii::Device&                     device,
                              const vk::raii::Queue&                      graphics_queue,
                              const vk::raii::CommandPool&                cmd_pool,
-                             const std::vector<vk::raii::DescriptorSet>& descriptor_sets)
+                             const std::vector<vk::raii::DescriptorSet>& descriptor_sets,
+                             const vk::raii::Pipeline&       artboard_pipeline,
+                             const vk::raii::PipelineLayout& artboard_layout)
     : phys_device(phys_device),
       device(device),
       graphics_queue(graphics_queue),
       cmd_pool(cmd_pool),
-      descriptor_sets(descriptor_sets) {};
+      descriptor_sets(descriptor_sets),
+      artboard_pipeline(artboard_pipeline),
+      artboard_layout(artboard_layout) {};
 
 void ArtcodeBuffer::create_distort_ssbo_buffer() {
     // create buffer per instance
@@ -157,9 +162,9 @@ void ArtcodeBuffer::create_artboard_image_memory() {
     alloc_info.memoryTypeIndex =
         find_memory_type(mem_req.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
 
-    auto artboard_image_memory = vk::raii::DeviceMemory{this->device, alloc_info, nullptr};
+    this->artboard_image_memory = vk::raii::DeviceMemory{this->device, alloc_info, nullptr};
     // destroy old memory
-    this->artboard_image.bindMemory(artboard_image_memory, 0);
+    this->artboard_image.bindMemory(this->artboard_image_memory, 0);
 };
 
 void ArtcodeBuffer::create_artboard_image_views() {
@@ -206,6 +211,7 @@ void ArtcodeBuffer::create_artboard_buffer() {
         artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
 };
 
+// FIXME:doesnt work!
 [[nodiscard]]
 vk::raii::DeviceMemory
 ArtcodeBuffer::create_export_image_buffer(const vk::Extent3D&  extent,
@@ -247,9 +253,52 @@ ArtcodeBuffer::create_export_image_buffer(const vk::Extent3D&  extent,
 
     cmd.begin(cmd_begin_info);
 
+    transition_image_layout(this->artboard_image, cmd, vk::ImageLayout::eUndefined,
+                            vk::ImageLayout::eColorAttachmentOptimal, {},
+                            vk::AccessFlagBits2::eColorAttachmentWrite,
+                            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+                            vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+                            vk::ImageAspectFlagBits::eColor);
+
+    vk::RenderingAttachmentInfo artboard_attachment_info{};
+    artboard_attachment_info.imageView   = *this->artboard_image_views;
+    artboard_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
+    artboard_attachment_info.loadOp      = vk::AttachmentLoadOp::eClear;
+    artboard_attachment_info.storeOp     = vk::AttachmentStoreOp::eDontCare;
+    artboard_attachment_info.clearValue  = vk::ClearColorValue{0.0f, 0.0f, 0.0f, 1.0f};
+
+    vk::RenderingInfo artboard_rendering_info{};
+    artboard_rendering_info.renderArea.offset = vk::Offset2D{0, 0};
+    artboard_rendering_info.renderArea.extent = vk::Extent2D{extent.width, extent.height};
+    artboard_rendering_info.layerCount        = 1;
+    artboard_rendering_info.colorAttachmentCount = 1;
+    artboard_rendering_info.pColorAttachments    = &artboard_attachment_info;
+
+    cmd.beginRendering(artboard_rendering_info);
+
+    cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, this->artboard_pipeline);
+
+    cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, this->artboard_layout, 0,
+                           *this->descriptor_sets[0], nullptr);
+
+    std::vector<PushConstants> push_constants = {};
+    if (push_constants.empty()) {
+        PushConstants partial{};
+        push_constants.push_back(partial);
+    }
+
+    // only needs the first index..
+    cmd.pushConstants<PushConstants>(
+        *this->artboard_layout, vk::ShaderStageFlagBits::eFragment, 0, push_constants[0]);
+
+    cmd.setViewport(0, vk::Viewport{0.0f, 0.0f, static_cast<float>(extent.width),
+                                    static_cast<float>(extent.height), 0.0f, 1.0f});
+    cmd.setScissor(
+        0, vk::Rect2D{vk::Offset2D{0, 0}, vk::Extent2D{extent.width, extent.height}});
+
     // transition artboard image
     vk::ImageMemoryBarrier barrier{};
-    barrier.oldLayout                       = vk::ImageLayout::eUndefined;
+    barrier.oldLayout                       = vk::ImageLayout::eColorAttachmentOptimal;
     barrier.newLayout                       = vk::ImageLayout::eTransferSrcOptimal;
     barrier.srcQueueFamilyIndex             = vk::QueueFamilyIgnored;
     barrier.dstQueueFamilyIndex             = vk::QueueFamilyIgnored;
@@ -289,6 +338,10 @@ ArtcodeBuffer::create_export_image_buffer(const vk::Extent3D&  extent,
 
     cmd.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
                         vk::PipelineStageFlagBits::eFragmentShader, {}, {}, {}, barrier);
+
+    cmd.draw(6, 1, 0, 0);
+
+    cmd.endRendering();
 
     cmd.end();
 
