@@ -89,6 +89,9 @@ void CanvasRenderer::update_artcode_buffers() {
     this->artcode_buffer->pen_ssbo_memories.clear();
     this->artcode_buffer->pen_data.clear();
 
+    // clear artcode buffer push_constants
+    this->artcode_buffer->push_constants.clear();
+
     // clear push constants
     this->push_constants.clear();
 
@@ -107,6 +110,8 @@ void CanvasRenderer::update_artcode_buffers() {
                                           instance.pen_data.items.begin() +
                                               instance.pen_data.size);
             this->artcode_buffer->pen_data.push_back(pen_data);
+            // this is used for exporting image
+            this->artcode_buffer->push_constants.push_back(instance.constants);
         }
         this->push_constants.push_back(instance.constants);
     }
@@ -272,6 +277,9 @@ void CanvasRenderer::save_art() {
         const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
                                               static_cast<uint32_t>(artboard.y), 1};
 
+        // assign extent to artcode buffer
+        this->artcode_buffer->artboard_extent = artboard_extent;
+
         const auto width  = static_cast<int>(artboard_extent.width);
         const auto height = static_cast<int>(artboard_extent.height);
         {
@@ -298,8 +306,7 @@ void CanvasRenderer::save_art() {
 
         const auto image_size = width * height * 4;
 
-        auto staging_memory =
-            this->artcode_buffer->create_export_image_buffer(artboard_extent, image_size);
+        auto staging_memory = this->artcode_buffer->create_export_image_buffer(image_size);
 
         void* data = staging_memory.mapMemory(0, image_size);
 
@@ -320,7 +327,7 @@ void CanvasRenderer::save_art() {
 };
 
 void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
-    auto& cmd = this->artboard_commands->artboard_command_buffers[current_frame];
+    const auto& cmd = this->artboard_commands->artboard_command_buffers[current_frame];
 
     // render
     cmd.begin({});
@@ -391,7 +398,7 @@ void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
 };
 
 void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
-    auto& cmd = this->artcode_commands->artcode_command_buffers[current_frame];
+    const auto& cmd = this->artcode_commands->artcode_command_buffers[current_frame];
     // render
     cmd.begin({});
 

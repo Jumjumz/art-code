@@ -20,14 +20,17 @@ class ArtcodeBuffer {
     std::vector<vk::raii::Buffer>       pen_ssbo_buffers  = {};
     std::vector<vk::raii::DeviceMemory> pen_ssbo_memories = {};
 
-    std::vector<std::vector<DistortPos>> distort_data = {};
-    std::vector<std::vector<PHandle>>    pen_data     = {};
+    std::vector<std::vector<DistortPos>> distort_data   = {};
+    std::vector<std::vector<PHandle>>    pen_data       = {};
+    std::vector<PushConstants>           push_constants = {};
 
     vk::raii::Image        artboard_image        = nullptr;
     vk::raii::DeviceMemory artboard_image_memory = nullptr;
     vk::raii::ImageView    artboard_image_views  = nullptr;
 
     void* artboard_uniform_buffer_mapped = nullptr;
+
+    vk::Extent3D artboard_extent = {0, 0, 1};
 
     void create_distort_ssbo_buffer();
 
@@ -39,9 +42,10 @@ class ArtcodeBuffer {
 
     void create_artboard_buffer();
 
+    void artboard_draw(const vk::CommandBuffer cmd);
+
     [[nodiscard]]
-    vk::raii::DeviceMemory create_export_image_buffer(const vk::Extent3D&  extent,
-                                                      const vk::DeviceSize image_size);
+    vk::raii::DeviceMemory create_export_image_buffer(const vk::DeviceSize image_size);
 
   private:
     const vk::raii::PhysicalDevice& phys_device;
