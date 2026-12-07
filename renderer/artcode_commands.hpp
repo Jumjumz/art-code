@@ -7,6 +7,7 @@ class ArtcodeCommands {
     ArtcodeCommands(const vk::raii::Device& device, const vk::raii::Buffer& uniform_buffer,
                     const vk::raii::DescriptorSetLayout& descriptor_set_layout,
                     const int& graphics_family, const int& MAX_FRAMES_IN_FLIGHT);
+
     vk::raii::CommandPool artcode_command_pool = nullptr;
 
     std::vector<vk::raii::CommandBuffer> artcode_command_buffers;
@@ -23,7 +24,7 @@ class ArtcodeCommands {
     const int &graphics_family, MAX_FRAMES_IN_FLIGHT;
 
     // max num of shapes there is
-    const uint32_t max_instances = 500;
+    static constexpr uint32_t MAX_INSTANCES = 500;
 
     void artcode_create_command_pool();
 

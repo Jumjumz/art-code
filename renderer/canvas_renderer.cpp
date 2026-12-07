@@ -97,6 +97,7 @@ void CanvasRenderer::update_artcode_buffers() {
 
     const auto inst_size = Shared::Memory::get_intance_size();
 
+    // TODO:pen and distort ssbo doesnt need to be passed as data
     for (size_t i = 0; i < inst_size; i++) {
         const auto& instance = Shared::Memory::get_instance(i);
         // pass ssbo data from shared memory to application
@@ -283,8 +284,6 @@ void CanvasRenderer::save_art() {
         const auto width  = static_cast<int>(artboard_extent.width);
         const auto height = static_cast<int>(artboard_extent.height);
         {
-            // removed the old state of mapped
-            this->artcode_buffer->artboard_uniform_buffer_mapped = nullptr;
             // create image and image views
             this->artcode_buffer->create_artboard_image(artboard_extent);
             this->artcode_buffer->create_artboard_image_views();
@@ -323,6 +322,8 @@ void CanvasRenderer::save_art() {
 
         // return to orig state
         SaveFile::has_path = false;
+        // return to null after use
+        this->artcode_buffer->artboard_uniform_buffer_mapped = nullptr;
     }
 };
 

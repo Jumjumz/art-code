@@ -39,16 +39,16 @@ void ArtcodeCommands::artcode_create_command_buffer() {
 
 // TODO:move this somewhere! or have a better way for other buffers to access this
 void ArtcodeCommands::artcode_create_descriptor_pool() {
-    constexpr uint32_t NUM_OF_SSBO = 2; // skew and pen
+    constexpr uint32_t NUM_OF_SSBO = 2; // pen and distort
 
     std::array<vk::DescriptorPoolSize, 2> pool_size = {
-        vk::DescriptorPoolSize{vk::DescriptorType::eUniformBuffer, this->max_instances},
+        vk::DescriptorPoolSize{vk::DescriptorType::eUniformBuffer,
+                               ArtcodeCommands::MAX_INSTANCES},
         vk::DescriptorPoolSize{vk::DescriptorType::eStorageBuffer,
-                               this->max_instances * NUM_OF_SSBO}};
-
+                               ArtcodeCommands::MAX_INSTANCES * NUM_OF_SSBO}};
     vk::DescriptorPoolCreateInfo pool_info{};
     pool_info.flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet;
-    pool_info.maxSets       = this->max_instances;
+    pool_info.maxSets       = ArtcodeCommands::MAX_INSTANCES;
     pool_info.poolSizeCount = static_cast<uint32_t>(pool_size.size());
     pool_info.pPoolSizes    = pool_size.data();
 
@@ -57,7 +57,7 @@ void ArtcodeCommands::artcode_create_descriptor_pool() {
 };
 
 void ArtcodeCommands::artcode_create_descriptor_set() {
-    std::vector<vk::DescriptorSetLayout> layouts(this->max_instances,
+    std::vector<vk::DescriptorSetLayout> layouts(ArtcodeCommands::MAX_INSTANCES,
                                                  *this->descriptor_set_layout);
 
     vk::DescriptorSetAllocateInfo set_alloc_info{};
@@ -68,7 +68,7 @@ void ArtcodeCommands::artcode_create_descriptor_set() {
     this->artcode_descriptor_sets = this->device.allocateDescriptorSets(set_alloc_info);
 
     // TODO:move the write of ubo to different place
-    for (uint32_t i = 0; i < this->max_instances; i++) {
+    for (uint32_t i = 0; i < ArtcodeCommands::MAX_INSTANCES; i++) {
         vk::DescriptorBufferInfo buffer_info{};
         buffer_info.buffer = *this->uniform_buffer;
         buffer_info.offset = 0;

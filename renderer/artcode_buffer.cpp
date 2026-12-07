@@ -62,6 +62,7 @@ void ArtcodeBuffer::create_distort_ssbo_buffer() {
         ssbo_info.buffer = *this->distort_ssbo_buffers[i];
         ssbo_info.offset = 0;
         ssbo_info.range  = buffer_info.size;
+
         ssbo_infos.push_back(ssbo_info);
 
         vk::WriteDescriptorSet write{};
@@ -71,6 +72,7 @@ void ArtcodeBuffer::create_distort_ssbo_buffer() {
         write.descriptorCount = 1;
         write.descriptorType  = vk::DescriptorType::eStorageBuffer;
         write.pBufferInfo     = &ssbo_infos[i];
+
         writes.push_back(write);
     }
     // update descriptor sets for entire writes
@@ -120,6 +122,7 @@ void ArtcodeBuffer::create_pen_ssbo_buffer() {
         ssbo_info.buffer = *this->pen_ssbo_buffers[i];
         ssbo_info.offset = 0;
         ssbo_info.range  = buffer_info.size;
+
         ssbo_infos.push_back(ssbo_info);
 
         vk::WriteDescriptorSet write{};
@@ -129,6 +132,7 @@ void ArtcodeBuffer::create_pen_ssbo_buffer() {
         write.descriptorCount = 1;
         write.descriptorType  = vk::DescriptorType::eStorageBuffer;
         write.pBufferInfo     = &ssbo_infos[i];
+
         writes.push_back(write);
     }
     // update descriptor sets for entire writes
@@ -190,11 +194,11 @@ void ArtcodeBuffer::create_artboard_buffer() {
     buffer_info.usage       = vk::BufferUsageFlagBits::eUniformBuffer;
     buffer_info.sharingMode = vk::SharingMode::eExclusive;
 
-    auto artboard_uniform_buffer = vk::raii::Buffer{this->device, buffer_info, nullptr};
+    this->artboard_uniform_buffer = vk::raii::Buffer{this->device, buffer_info, nullptr};
 
     // allocate memory to the uniform buffer
     vk::MemoryRequirements mem_requirements =
-        artboard_uniform_buffer.getMemoryRequirements();
+        this->artboard_uniform_buffer.getMemoryRequirements();
 
     vk::MemoryAllocateInfo mem_alloc_info{};
     mem_alloc_info.allocationSize  = mem_requirements.size;
@@ -202,16 +206,16 @@ void ArtcodeBuffer::create_artboard_buffer() {
         mem_requirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible |
                                              vk::MemoryPropertyFlagBits::eHostCoherent);
 
-    auto artboard_uniform_buffer_memory =
+    this->artboard_uniform_buffer_memory =
         vk::raii::DeviceMemory{this->device, mem_alloc_info, nullptr};
 
-    artboard_uniform_buffer.bindMemory(artboard_uniform_buffer_memory, 0);
+    this->artboard_uniform_buffer.bindMemory(this->artboard_uniform_buffer_memory, 0);
 
     this->artboard_uniform_buffer_mapped =
-        artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
+        this->artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
 };
 
-void ArtcodeBuffer::artboard_draw(const vk::CommandBuffer cmd) {
+void ArtcodeBuffer::record_artboard_draw(const vk::CommandBuffer& cmd) {
     transition_image_layout(this->artboard_image, cmd, vk::ImageLayout::eUndefined,
                             vk::ImageLayout::eColorAttachmentOptimal, {},
                             vk::AccessFlagBits2::eColorAttachmentWrite,
@@ -307,7 +311,6 @@ ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {
 
     vk::raii::CommandBuffer cmd =
         std::move(this->device.allocateCommandBuffers(cmd_alloc_info).front());
-
     // begin commands
     vk::CommandBufferBeginInfo cmd_begin_info{};
     cmd_begin_info.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
@@ -315,7 +318,7 @@ ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {
     cmd.begin(cmd_begin_info);
 
     // render the shapes and artboard
-    artboard_draw(cmd);
+    record_artboard_draw(cmd);
 
     // transition artboard image
     vk::ImageMemoryBarrier barrier{};

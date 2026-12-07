@@ -48,7 +48,6 @@ void Application::loop() {
 
     while (!glfwWindowShouldClose(this->window.app_window)) {
         glfwWaitEvents();
-
         // init canvas vulkan resources once
         if (this->ui_manager.show_main_ui && this->canvas.vulkan_init) {
             // init pipeline and commands
@@ -59,10 +58,10 @@ void Application::loop() {
         }
 
         if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
-            // compile shaders
+            // compile shaders to display the users art
             if (ShadersCompiled::is_compiled) {
                 this->canvas.reload_pipeline();
-                // update artcode buffer
+                // pass and update ssbo buffers to descriptor sets
                 this->canvas.update_artcode_buffers();
 
                 ShadersCompiled::is_compiled = false;

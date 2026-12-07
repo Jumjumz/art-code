@@ -24,9 +24,11 @@ class ArtcodeBuffer {
     std::vector<std::vector<PHandle>>    pen_data       = {};
     std::vector<PushConstants>           push_constants = {};
 
-    vk::raii::Image        artboard_image        = nullptr;
-    vk::raii::DeviceMemory artboard_image_memory = nullptr;
-    vk::raii::ImageView    artboard_image_views  = nullptr;
+    vk::raii::Image        artboard_image                 = nullptr;
+    vk::raii::DeviceMemory artboard_image_memory          = nullptr;
+    vk::raii::ImageView    artboard_image_views           = nullptr;
+    vk::raii::DeviceMemory artboard_uniform_buffer_memory = nullptr;
+    vk::raii::Buffer       artboard_uniform_buffer        = nullptr;
 
     void* artboard_uniform_buffer_mapped = nullptr;
 
@@ -42,8 +44,6 @@ class ArtcodeBuffer {
 
     void create_artboard_buffer();
 
-    void artboard_draw(const vk::CommandBuffer cmd);
-
     [[nodiscard]]
     vk::raii::DeviceMemory create_export_image_buffer(const vk::DeviceSize image_size);
 
@@ -58,6 +58,8 @@ class ArtcodeBuffer {
     const vk::raii::PipelineLayout&             artboard_layout;
 
     void create_artboard_image_memory();
+
+    void record_artboard_draw(const vk::CommandBuffer& cmd);
 
     uint32_t find_memory_type(uint32_t type_filter, vk::MemoryPropertyFlags properties);
 
