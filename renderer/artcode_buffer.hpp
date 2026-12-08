@@ -9,10 +9,10 @@ class ArtcodeBuffer {
   public:
     ArtcodeBuffer(const vk::raii::PhysicalDevice& phys_device,
                   const vk::raii::Device& device, const vk::raii::Queue& graphics_queue,
-                  const vk::raii::CommandPool&                cmd_pool,
                   const std::vector<vk::raii::DescriptorSet>& descriptor_sets,
                   const vk::raii::Pipeline&                   artboard_pipeline,
-                  const vk::raii::PipelineLayout&             artboard_layout);
+                  const vk::raii::PipelineLayout&             artboard_layout,
+                  const vk::raii::CommandBuffer&              command_buffer);
 
     std::vector<vk::raii::Buffer>       distort_ssbo_buffers  = {};
     std::vector<vk::raii::DeviceMemory> distort_ssbo_memories = {};
@@ -51,18 +51,15 @@ class ArtcodeBuffer {
     const vk::raii::PhysicalDevice& phys_device;
     const vk::raii::Device&         device;
     const vk::raii::Queue&          graphics_queue;
-    const vk::raii::CommandPool&    cmd_pool;
 
     const std::vector<vk::raii::DescriptorSet>& descriptor_sets;
     const vk::raii::Pipeline&                   artboard_pipeline;
     const vk::raii::PipelineLayout&             artboard_layout;
+    const vk::raii::CommandBuffer&              command_buffer;
 
     void create_artboard_image_memory();
 
-    void record_artboard_draw(const vk::CommandBuffer& cmd);
+    void record_artboard_draw(const vk::raii::CommandBuffer& cmd);
 
     uint32_t find_memory_type(uint32_t type_filter, vk::MemoryPropertyFlags properties);
-
-    void copy_buffer(vk::raii::Buffer& src_buffer, vk::raii::Buffer& dst_buffer,
-                     vk::DeviceSize size);
 };

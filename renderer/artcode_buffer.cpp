@@ -6,17 +6,17 @@
 ArtcodeBuffer::ArtcodeBuffer(const vk::raii::PhysicalDevice&             phys_device,
                              const vk::raii::Device&                     device,
                              const vk::raii::Queue&                      graphics_queue,
-                             const vk::raii::CommandPool&                cmd_pool,
                              const std::vector<vk::raii::DescriptorSet>& descriptor_sets,
                              const vk::raii::Pipeline&       artboard_pipeline,
-                             const vk::raii::PipelineLayout& artboard_layout)
+                             const vk::raii::PipelineLayout& artboard_layout,
+                             const vk::raii::CommandBuffer&  command_buffer)
     : phys_device(phys_device),
       device(device),
       graphics_queue(graphics_queue),
-      cmd_pool(cmd_pool),
       descriptor_sets(descriptor_sets),
       artboard_pipeline(artboard_pipeline),
-      artboard_layout(artboard_layout) {};
+      artboard_layout(artboard_layout),
+      command_buffer(command_buffer) {};
 
 void ArtcodeBuffer::create_distort_ssbo_buffer() {
     // create buffer per instance
@@ -54,7 +54,9 @@ void ArtcodeBuffer::create_distort_ssbo_buffer() {
 
         // map memory
         void* map_memory = this->distort_ssbo_memories[i].mapMemory(0, buffer_info.size);
+
         memcpy(map_memory, this->distort_data[i].data(), buffer_info.size);
+
         this->distort_ssbo_memories[i].unmapMemory();
 
         // write to the buffer per instance
@@ -114,7 +116,9 @@ void ArtcodeBuffer::create_pen_ssbo_buffer() {
 
         // map memory
         void* map_memory = this->pen_ssbo_memories[i].mapMemory(0, buffer_info.size);
+
         memcpy(map_memory, this->pen_data[i].data(), buffer_info.size);
+
         this->pen_ssbo_memories[i].unmapMemory();
 
         // write to the buffer per instance
@@ -215,7 +219,7 @@ void ArtcodeBuffer::create_artboard_buffer() {
         this->artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
 };
 
-void ArtcodeBuffer::record_artboard_draw(const vk::CommandBuffer& cmd) {
+void ArtcodeBuffer::record_artboard_draw(const vk::raii::CommandBuffer& cmd) {
     transition_image_layout(this->artboard_image, cmd, vk::ImageLayout::eUndefined,
                             vk::ImageLayout::eColorAttachmentOptimal, {},
                             vk::AccessFlagBits2::eColorAttachmentWrite,
@@ -227,7 +231,7 @@ void ArtcodeBuffer::record_artboard_draw(const vk::CommandBuffer& cmd) {
     artboard_attachment_info.imageView   = *this->artboard_image_views;
     artboard_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
     artboard_attachment_info.loadOp      = vk::AttachmentLoadOp::eClear;
-    artboard_attachment_info.storeOp     = vk::AttachmentStoreOp::eDontCare;
+    artboard_attachment_info.storeOp     = vk::AttachmentStoreOp::eStore;
     artboard_attachment_info.clearValue  = vk::ClearColorValue{0.0f, 0.0f, 0.0f, 1.0f};
 
     vk::RenderingInfo artboard_rendering_info{};
@@ -247,7 +251,8 @@ void ArtcodeBuffer::record_artboard_draw(const vk::CommandBuffer& cmd) {
         0, vk::Rect2D{vk::Offset2D{0, 0}, vk::Extent2D{this->artboard_extent.width,
                                                        this->artboard_extent.height}});
 
-    this->push_constants.insert(
+    // FIXME:this is wrong
+    /*this->push_constants.insert(
         this->push_constants.begin(),
         // only needed to render the artboard as a quad
         PushConstants{
@@ -256,7 +261,7 @@ void ArtcodeBuffer::record_artboard_draw(const vk::CommandBuffer& cmd) {
             .mesh_size  = {static_cast<float>(this->artboard_extent.width),
                            static_cast<float>(this->artboard_extent.height)},
             .shape_type = 0,
-        });
+        });*/
 
     for (size_t i = this->push_constants.size(); i > 0; i--) {
         const auto idx = i - 1;
@@ -273,16 +278,29 @@ void ArtcodeBuffer::record_artboard_draw(const vk::CommandBuffer& cmd) {
 
         cmd.draw(6, 1, 0, 0);
     }
-
     cmd.endRendering();
+
+    transition_image_layout(
+        this->artboard_image, cmd, vk::ImageLayout::eColorAttachmentOptimal,
+        vk::ImageLayout::eShaderReadOnlyOptimal,
+        vk::AccessFlagBits2::eColorAttachmentWrite, vk::AccessFlagBits2::eShaderRead,
+        vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+        vk::PipelineStageFlagBits2::eFragmentShader, vk::ImageAspectFlagBits::eColor);
 };
 
 // FIXME:doesnt work!
 [[nodiscard]]
 vk::raii::DeviceMemory
 ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {
-    // wait for the gpu
+    // wait for gpu to finish its current proccess
     this->device.waitIdle();
+
+    auto& cmd = this->command_buffer;
+
+    cmd.begin({});
+
+    // render the shapes and artboard
+    record_artboard_draw(cmd);
 
     vk::BufferCreateInfo buffer_info{};
     buffer_info.size        = image_size;
@@ -303,26 +321,9 @@ ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {
 
     staging_buffer.bindMemory(staging_memory, 0);
 
-    // create command buffer
-    vk::CommandBufferAllocateInfo cmd_alloc_info{};
-    cmd_alloc_info.commandPool        = this->cmd_pool;
-    cmd_alloc_info.level              = vk::CommandBufferLevel::ePrimary;
-    cmd_alloc_info.commandBufferCount = 1;
-
-    vk::raii::CommandBuffer cmd =
-        std::move(this->device.allocateCommandBuffers(cmd_alloc_info).front());
-    // begin commands
-    vk::CommandBufferBeginInfo cmd_begin_info{};
-    cmd_begin_info.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
-
-    cmd.begin(cmd_begin_info);
-
-    // render the shapes and artboard
-    record_artboard_draw(cmd);
-
     // transition artboard image
     vk::ImageMemoryBarrier barrier{};
-    barrier.oldLayout                       = vk::ImageLayout::eColorAttachmentOptimal;
+    barrier.oldLayout                       = vk::ImageLayout::eShaderReadOnlyOptimal;
     barrier.newLayout                       = vk::ImageLayout::eTransferSrcOptimal;
     barrier.srcQueueFamilyIndex             = vk::QueueFamilyIgnored;
     barrier.dstQueueFamilyIndex             = vk::QueueFamilyIgnored;
@@ -372,7 +373,6 @@ ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {
 
     this->graphics_queue.submit(submit_info, nullptr);
     this->graphics_queue.waitIdle();
-
     return staging_memory;
 };
 
@@ -388,30 +388,4 @@ uint32_t ArtcodeBuffer::find_memory_type(uint32_t                type_filter,
     }
 
     throw std::runtime_error("Failed to find suitable memory type!");
-};
-
-// NOTE:not being used!
-void ArtcodeBuffer::copy_buffer(vk::raii::Buffer& src_buffer,
-                                vk::raii::Buffer& dst_buffer, vk::DeviceSize size) {
-    vk::CommandBufferAllocateInfo cmd_alloc_info{};
-    cmd_alloc_info.commandPool        = this->cmd_pool;
-    cmd_alloc_info.level              = vk::CommandBufferLevel::ePrimary;
-    cmd_alloc_info.commandBufferCount = 1;
-
-    vk::raii::CommandBuffer cmd_buffer =
-        std::move(this->device.allocateCommandBuffers(cmd_alloc_info).front());
-
-    vk::CommandBufferBeginInfo begin_info{};
-    begin_info.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
-    cmd_buffer.begin(begin_info);
-    cmd_buffer.copyBuffer(src_buffer, dst_buffer, vk::BufferCopy{0, 0, size});
-
-    cmd_buffer.end();
-
-    vk::SubmitInfo submit_info{};
-    submit_info.commandBufferCount = 1;
-    submit_info.pCommandBuffers    = &*cmd_buffer;
-
-    this->graphics_queue.submit(submit_info, nullptr);
-    this->graphics_queue.waitIdle();
 };

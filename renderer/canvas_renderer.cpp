@@ -52,9 +52,9 @@ void CanvasRenderer::set_canvas_commands() {
     // skew and pen ssbo
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
-        this->artcode_commands->artcode_command_pool,
         this->artcode_commands->artcode_descriptor_sets,
-        this->artcode_pipeline->artcode_pipeline, this->artcode_pipeline->layout);
+        this->artcode_pipeline->artcode_pipeline, this->artcode_pipeline->layout,
+        this->artcode_commands->artcode_command_buffers[0]);
 };
 
 void CanvasRenderer::reload_pipeline() {
@@ -97,7 +97,6 @@ void CanvasRenderer::update_artcode_buffers() {
 
     const auto inst_size = Shared::Memory::get_intance_size();
 
-    // TODO:pen and distort ssbo doesnt need to be passed as data
     for (size_t i = 0; i < inst_size; i++) {
         const auto& instance = Shared::Memory::get_instance(i);
         // pass ssbo data from shared memory to application
