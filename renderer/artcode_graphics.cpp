@@ -58,7 +58,7 @@ void ArtcodeGraphics::create_descriptor_set_layout() {
     descriptor_info.bindingCount = static_cast<uint32_t>(layout_bindings.size());
     descriptor_info.pBindings    = layout_bindings.data();
 
-    this->artcode_set_layout =
+    this->set_layout =
         vk::raii::DescriptorSetLayout{this->device, descriptor_info, nullptr};
 };
 
@@ -158,7 +158,7 @@ void ArtcodeGraphics::create_pipeline() {
 
     vk::PipelineLayoutCreateInfo layout_info{};
     layout_info.setLayoutCount         = 1;
-    layout_info.pSetLayouts            = &*this->artcode_set_layout;
+    layout_info.pSetLayouts            = &*this->set_layout;
     layout_info.pushConstantRangeCount = 1;
     layout_info.pPushConstantRanges    = &constant_range;
 
@@ -182,6 +182,5 @@ void ArtcodeGraphics::create_pipeline() {
     pipeline_info.basePipelineIndex   = -1;
 
     // create pipeline
-    this->artcode_pipeline =
-        vk::raii::Pipeline{this->device, nullptr, pipeline_info, nullptr};
+    this->pipeline = vk::raii::Pipeline{this->device, nullptr, pipeline_info, nullptr};
 };

@@ -47,14 +47,16 @@ void CanvasRenderer::set_canvas_commands() {
     // artcode commands
     this->artcode_commands = std::make_unique<ArtcodeCommands>(
         this->device, this->vk_buffers.artboard_uniform_buffer,
-        this->artcode_pipeline->artcode_set_layout, this->graphics_family,
+        this->artcode_pipeline->set_layout, this->graphics_family,
         this->MAX_FRAMES_IN_FLIGHT);
     // skew and pen ssbo
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
+        this->artboard_commands->artboard_descriptor_set,
         this->artcode_commands->artcode_descriptor_sets,
-        this->artcode_pipeline->artcode_pipeline, this->artcode_pipeline->layout,
-        this->artcode_commands->artcode_command_buffers[0]);
+        this->artcode_commands->artcode_command_pool, this->graphics_pipeline->pipeline,
+        this->graphics_pipeline->layout, this->artcode_pipeline->pipeline,
+        this->artcode_pipeline->layout);
 };
 
 void CanvasRenderer::reload_pipeline() {
@@ -72,7 +74,7 @@ void CanvasRenderer::reload_pipeline() {
     this->graphics_pipeline->pipeline.clear();
     this->graphics_pipeline->create_graphics_pipeline();
     // artcode
-    this->artcode_pipeline->artcode_pipeline.clear();
+    this->artcode_pipeline->pipeline.clear();
     this->artcode_pipeline->create_pipeline();
 };
 
@@ -267,11 +269,10 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
     memcpy(this->vk_buffers.artboard_uniform_buffer_mapped, &ab_ubo, sizeof(ab_ubo));
 };
 
-// FIXME:doesnt work! saving a png is way too slow!
+// FIXME:saving a png is way too slow!
 // should only save the artboard and not the entire extent!
 void CanvasRenderer::save_art() {
     if (SaveFile::has_path) {
-        // TODO:artboard needs its own image for a correct image export
         const auto& artboard = Artboard::get_artboard_size();
 
         const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
@@ -279,12 +280,9 @@ void CanvasRenderer::save_art() {
 
         // assign extent to artcode buffer
         this->artcode_buffer->artboard_extent = artboard_extent;
-
-        const auto width  = static_cast<int>(artboard_extent.width);
-        const auto height = static_cast<int>(artboard_extent.height);
         {
             // create image and image views
-            this->artcode_buffer->create_artboard_image(artboard_extent);
+            this->artcode_buffer->create_artboard_image();
             this->artcode_buffer->create_artboard_image_views();
             // run the buffer
             this->artcode_buffer->create_artboard_buffer();
@@ -301,6 +299,8 @@ void CanvasRenderer::save_art() {
             memcpy(this->artcode_buffer->artboard_uniform_buffer_mapped, &ab_ubo,
                    sizeof(ab_ubo));
         }
+        const auto width  = static_cast<int>(artboard_extent.width);
+        const auto height = static_cast<int>(artboard_extent.height);
 
         const auto image_size = width * height * 4;
 
@@ -328,7 +328,6 @@ void CanvasRenderer::save_art() {
 
 void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
     const auto& cmd = this->artboard_commands->artboard_command_buffers[current_frame];
-
     // render
     cmd.begin({});
 
@@ -364,7 +363,7 @@ void CanvasRenderer::record_artboard_command(const uint32_t current_frame) {
                            this->graphics_pipeline->layout, 0,
                            *this->artboard_commands->artboard_descriptor_set[0], nullptr);
 
-    //  init push constant data
+    // init push constant data
     if (this->push_constants.empty()) {
         PushConstants partial{};
         this->push_constants.push_back(partial);
@@ -416,7 +415,7 @@ void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
     artcode_rendering_info.colorAttachmentCount = 1;
     artcode_rendering_info.pColorAttachments    = &artcode_attachment_info;
 
-    // render canvas
+    // render artcode shapes
     cmd.beginRendering(artcode_rendering_info);
 
     // set viewport and scissors
@@ -436,7 +435,7 @@ void CanvasRenderer::record_artcode_command(const uint32_t current_frame) {
         const auto idx = i - 1;
 
         cmd.bindPipeline(vk::PipelineBindPoint::eGraphics,
-                         this->artcode_pipeline->artcode_pipeline);
+                         this->artcode_pipeline->pipeline);
 
         cmd.bindDescriptorSets(
             vk::PipelineBindPoint::eGraphics, this->artcode_pipeline->layout, 0,

@@ -9,10 +9,13 @@ class ArtcodeBuffer {
   public:
     ArtcodeBuffer(const vk::raii::PhysicalDevice& phys_device,
                   const vk::raii::Device& device, const vk::raii::Queue& graphics_queue,
-                  const std::vector<vk::raii::DescriptorSet>& descriptor_sets,
+                  const std::vector<vk::raii::DescriptorSet>& artboard_descriptor_sets,
+                  const std::vector<vk::raii::DescriptorSet>& artcode_descriptor_sets,
+                  const vk::raii::CommandPool&                command_pool,
                   const vk::raii::Pipeline&                   artboard_pipeline,
                   const vk::raii::PipelineLayout&             artboard_layout,
-                  const vk::raii::CommandBuffer&              command_buffer);
+                  const vk::raii::Pipeline&                   artcode_pipeline,
+                  const vk::raii::PipelineLayout&             artcode_layout);
 
     std::vector<vk::raii::Buffer>       distort_ssbo_buffers  = {};
     std::vector<vk::raii::DeviceMemory> distort_ssbo_memories = {};
@@ -38,7 +41,7 @@ class ArtcodeBuffer {
 
     void create_pen_ssbo_buffer();
 
-    void create_artboard_image(vk::Extent3D extent);
+    void create_artboard_image();
 
     void create_artboard_image_views();
 
@@ -52,10 +55,13 @@ class ArtcodeBuffer {
     const vk::raii::Device&         device;
     const vk::raii::Queue&          graphics_queue;
 
-    const std::vector<vk::raii::DescriptorSet>& descriptor_sets;
+    const std::vector<vk::raii::DescriptorSet>& artboard_descriptor_sets;
+    const std::vector<vk::raii::DescriptorSet>& artcode_descriptor_sets;
+    const vk::raii::CommandPool&                command_pool;
     const vk::raii::Pipeline&                   artboard_pipeline;
     const vk::raii::PipelineLayout&             artboard_layout;
-    const vk::raii::CommandBuffer&              command_buffer;
+    const vk::raii::Pipeline&                   artcode_pipeline;
+    const vk::raii::PipelineLayout&             artcode_layout;
 
     void create_artboard_image_memory();
 
