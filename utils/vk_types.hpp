@@ -31,12 +31,12 @@ struct CanvasControls {
 
 struct Artboard {
   public:
-    static inline void set_artboard_size(const glm::vec2 artboard) {
+    static inline void set_artboard_size(const glm::vec3 artboard) {
         Artboard::artboard_size = artboard;
     }
 
-    static inline glm::vec2 get_artboard_size() { return Artboard::artboard_size; }
+    static inline glm::vec3 get_artboard_size() { return Artboard::artboard_size; }
 
   private:
-    static inline glm::vec2 artboard_size = {0.0f, 0.0f};
+    static inline glm::vec3 artboard_size = {0.0f, 0.0f, 0.0f};
 };

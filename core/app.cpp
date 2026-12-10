@@ -24,14 +24,13 @@ void Application::loop() {
             if (!this->running)
                 break;
 
-            // TODO:fix scaling issues when zooming, artboard setup should
-            // be update the artboard everytime zoom updates
-            // ensure canvas functions are only executed if canvas commands is not nullptr
+            // ensure canvas functions are only executed if canvas commands is not null
             if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
                 this->canvas.artboard_setup(this->ui_manager.artboard_size);
                 // transfer show main ui to canvas
                 this->canvas.show_main_ui = this->ui_manager.show_main_ui;
                 this->canvas.record_artboard_command(this->current_frame);
+
                 if (this->canvas.buffer_exist())
                     // artcode command
                     this->canvas.record_artcode_command(this->current_frame);

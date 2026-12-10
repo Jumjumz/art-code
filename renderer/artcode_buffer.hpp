@@ -9,9 +9,9 @@ class ArtcodeBuffer {
   public:
     ArtcodeBuffer(const vk::raii::PhysicalDevice& phys_device,
                   const vk::raii::Device& device, const vk::raii::Queue& graphics_queue,
+                  const vk::raii::CommandPool&                command_pool,
                   const std::vector<vk::raii::DescriptorSet>& artboard_descriptor_sets,
                   const std::vector<vk::raii::DescriptorSet>& artcode_descriptor_sets,
-                  const vk::raii::CommandPool&                command_pool,
                   const vk::raii::Pipeline&                   artboard_pipeline,
                   const vk::raii::PipelineLayout&             artboard_layout,
                   const vk::raii::Pipeline&                   artcode_pipeline,
@@ -47,6 +47,8 @@ class ArtcodeBuffer {
 
     void create_artboard_buffer();
 
+    void buffer_update_descriptor();
+
     [[nodiscard]]
     vk::raii::DeviceMemory create_export_image_buffer(const vk::DeviceSize image_size);
 
@@ -54,10 +56,10 @@ class ArtcodeBuffer {
     const vk::raii::PhysicalDevice& phys_device;
     const vk::raii::Device&         device;
     const vk::raii::Queue&          graphics_queue;
+    const vk::raii::CommandPool&    command_pool;
 
     const std::vector<vk::raii::DescriptorSet>& artboard_descriptor_sets;
     const std::vector<vk::raii::DescriptorSet>& artcode_descriptor_sets;
-    const vk::raii::CommandPool&                command_pool;
     const vk::raii::Pipeline&                   artboard_pipeline;
     const vk::raii::PipelineLayout&             artboard_layout;
     const vk::raii::Pipeline&                   artcode_pipeline;

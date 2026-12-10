@@ -67,7 +67,7 @@ void ArtcodeCommands::artcode_create_descriptor_set() {
 
     this->artcode_descriptor_sets = this->device.allocateDescriptorSets(set_alloc_info);
 
-    // TODO:move the write of ubo to different place
+    // TODO:move the write of ubo to different place or use a difference function
     for (uint32_t i = 0; i < ArtcodeCommands::MAX_INSTANCES; i++) {
         vk::DescriptorBufferInfo buffer_info{};
         buffer_info.buffer = *this->uniform_buffer;

@@ -40,6 +40,7 @@ void CanvasRenderer::set_canvas_pipeline() {
 };
 
 void CanvasRenderer::set_canvas_commands() {
+    // artboard commands
     this->artboard_commands = std::make_unique<VulkanArtboard>(
         this->device, this->vk_buffers.artboard_uniform_buffer,
         this->graphics_pipeline->descriptor_set_layout, this->graphics_family,
@@ -52,11 +53,11 @@ void CanvasRenderer::set_canvas_commands() {
     // skew and pen ssbo
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
+        this->artcode_commands->artcode_command_pool,
         this->artboard_commands->artboard_descriptor_set,
         this->artcode_commands->artcode_descriptor_sets,
-        this->artcode_commands->artcode_command_pool, this->graphics_pipeline->pipeline,
-        this->graphics_pipeline->layout, this->artcode_pipeline->pipeline,
-        this->artcode_pipeline->layout);
+        this->graphics_pipeline->pipeline, this->graphics_pipeline->layout,
+        this->artcode_pipeline->pipeline, this->artcode_pipeline->layout);
 };
 
 void CanvasRenderer::reload_pipeline() {
@@ -286,18 +287,20 @@ void CanvasRenderer::save_art() {
             this->artcode_buffer->create_artboard_image_views();
             // run the buffer
             this->artcode_buffer->create_artboard_buffer();
+            this->artcode_buffer->buffer_update_descriptor();
 
+            // FIXME:ubo doesnt get pass
             // TODO:use the artboard ppi
-            // use the ubo in a non zoom and pan state
-            ArtboardBuffer ab_ubo{
+            // uses a non zoom and pan state
+            ArtboardBuffer img_export_ubo{
                 .proj  = glm::ortho(0.0f, artboard.x, 0.0f, artboard.y, -1.0f, 1.0f),
                 .view  = glm::mat4(1.0f),
                 .model = glm::mat4(1.0f),
                 .reso  = {artboard.x, artboard.y},
-                .ppi   = 72};
+                .ppi   = artboard.z};
 
-            memcpy(this->artcode_buffer->artboard_uniform_buffer_mapped, &ab_ubo,
-                   sizeof(ab_ubo));
+            memcpy(this->artcode_buffer->artboard_uniform_buffer_mapped, &img_export_ubo,
+                   sizeof(img_export_ubo));
         }
         const auto width  = static_cast<int>(artboard_extent.width);
         const auto height = static_cast<int>(artboard_extent.height);

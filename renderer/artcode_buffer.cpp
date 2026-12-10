@@ -5,19 +5,19 @@
 
 ArtcodeBuffer::ArtcodeBuffer(
     const vk::raii::PhysicalDevice& phys_device, const vk::raii::Device& device,
-    const vk::raii::Queue&                      graphics_queue,
+    const vk::raii::Queue& graphics_queue, const vk::raii::CommandPool& command_pool,
     const std::vector<vk::raii::DescriptorSet>& artboard_descriptor_sets,
     const std::vector<vk::raii::DescriptorSet>& artcode_descriptor_sets,
-    const vk::raii::CommandPool& command_pool, const vk::raii::Pipeline& artboard_pipeline,
-    const vk::raii::PipelineLayout& artboard_layout,
-    const vk::raii::Pipeline&       artcode_pipeline,
-    const vk::raii::PipelineLayout& artcode_layout)
+    const vk::raii::Pipeline&                   artboard_pipeline,
+    const vk::raii::PipelineLayout&             artboard_layout,
+    const vk::raii::Pipeline&                   artcode_pipeline,
+    const vk::raii::PipelineLayout&             artcode_layout)
     : phys_device(phys_device),
       device(device),
       graphics_queue(graphics_queue),
+      command_pool(command_pool),
       artboard_descriptor_sets(artboard_descriptor_sets),
       artcode_descriptor_sets(artcode_descriptor_sets),
-      command_pool(command_pool),
       artboard_pipeline(artboard_pipeline),
       artboard_layout(artboard_layout),
       artcode_pipeline(artcode_pipeline),
@@ -224,6 +224,27 @@ void ArtcodeBuffer::create_artboard_buffer() {
         this->artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
 };
 
+// FIXME:this is wrong! should havve its own desctiptor set
+void ArtcodeBuffer::buffer_update_descriptor() {
+    for (uint32_t i = 0; i < 500; i++) {
+        vk::DescriptorBufferInfo buffer_info{};
+        buffer_info.buffer = *this->artboard_uniform_buffer;
+        buffer_info.offset = 0;
+        buffer_info.range  = sizeof(ArtboardBuffer);
+
+        vk::WriteDescriptorSet write_desc_set{};
+        write_desc_set.dstSet          = this->artcode_descriptor_sets[i];
+        write_desc_set.dstBinding      = 0;
+        write_desc_set.dstArrayElement = 0;
+        write_desc_set.descriptorCount = 1;
+        write_desc_set.descriptorType  = vk::DescriptorType::eUniformBuffer;
+        write_desc_set.pBufferInfo     = &buffer_info;
+
+        this->device.updateDescriptorSets(write_desc_set, {});
+    }
+};
+
+// FIXME:should use export image artcode own descriptor set
 void ArtcodeBuffer::record_artboard_draw(const vk::raii::CommandBuffer& cmd) {
     transition_image_layout(this->artboard_image, cmd, vk::ImageLayout::eUndefined,
                             vk::ImageLayout::eColorAttachmentOptimal, {},
@@ -232,86 +253,89 @@ void ArtcodeBuffer::record_artboard_draw(const vk::raii::CommandBuffer& cmd) {
                             vk::PipelineStageFlagBits2::eColorAttachmentOutput,
                             vk::ImageAspectFlagBits::eColor);
 
-    vk::RenderingAttachmentInfo artboard_attachment_info{};
-    artboard_attachment_info.imageView   = *this->artboard_image_views;
-    artboard_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
-    artboard_attachment_info.loadOp      = vk::AttachmentLoadOp::eClear;
-    artboard_attachment_info.storeOp     = vk::AttachmentStoreOp::eDontCare;
-    artboard_attachment_info.clearValue  = vk::ClearColorValue{0.0f, 0.0f, 0.0f, 1.0f};
+    // render artboard
+    {
+        vk::RenderingAttachmentInfo artboard_attachment_info{};
+        artboard_attachment_info.imageView   = *this->artboard_image_views;
+        artboard_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
+        artboard_attachment_info.loadOp      = vk::AttachmentLoadOp::eClear;
+        artboard_attachment_info.storeOp     = vk::AttachmentStoreOp::eDontCare;
+        artboard_attachment_info.clearValue = vk::ClearColorValue{0.0f, 0.0f, 0.0f, 1.0f};
 
-    vk::RenderingInfo artboard_rendering_info{};
-    artboard_rendering_info.renderArea.offset = vk::Offset2D{0, 0};
-    artboard_rendering_info.renderArea.extent =
-        vk::Extent2D{this->artboard_extent.width, this->artboard_extent.height};
-    artboard_rendering_info.layerCount           = 1;
-    artboard_rendering_info.colorAttachmentCount = 1;
-    artboard_rendering_info.pColorAttachments    = &artboard_attachment_info;
+        vk::RenderingInfo artboard_rendering_info{};
+        artboard_rendering_info.renderArea.offset = vk::Offset2D{0, 0};
+        artboard_rendering_info.renderArea.extent =
+            vk::Extent2D{this->artboard_extent.width, this->artboard_extent.height};
+        artboard_rendering_info.layerCount           = 1;
+        artboard_rendering_info.colorAttachmentCount = 1;
+        artboard_rendering_info.pColorAttachments    = &artboard_attachment_info;
 
-    // render the artboard
-    // uses different pipeline
-    cmd.beginRendering(artboard_rendering_info);
+        cmd.beginRendering(artboard_rendering_info);
 
-    cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, this->artboard_pipeline);
+        cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, this->artboard_pipeline);
 
-    cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, this->artboard_layout, 0,
-                           *this->artboard_descriptor_sets[0], nullptr);
+        cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, this->artboard_layout, 0,
+                               *this->artboard_descriptor_sets[0], nullptr);
 
-    // only needs the first index..
-    cmd.pushConstants<PushConstants>(*this->artboard_layout,
-                                     vk::ShaderStageFlagBits::eFragment, 0,
-                                     this->push_constants[0]);
+        // only needs the first index..
+        cmd.pushConstants<PushConstants>(*this->artboard_layout,
+                                         vk::ShaderStageFlagBits::eFragment, 0,
+                                         this->push_constants[0]);
 
-    cmd.setViewport(
-        0, vk::Viewport{0.0f, 0.0f, static_cast<float>(this->artboard_extent.width),
-                        static_cast<float>(this->artboard_extent.height), 0.0f, 1.0f});
-    cmd.setScissor(
-        0, vk::Rect2D{vk::Offset2D{0, 0}, vk::Extent2D{this->artboard_extent.width,
-                                                       this->artboard_extent.height}});
+        cmd.setViewport(
+            0, vk::Viewport{0.0f, 0.0f, static_cast<float>(this->artboard_extent.width),
+                            static_cast<float>(this->artboard_extent.height), 0.0f, 1.0f});
+        cmd.setScissor(0, vk::Rect2D{vk::Offset2D{0, 0},
+                                     vk::Extent2D{this->artboard_extent.width,
+                                                  this->artboard_extent.height}});
 
-    cmd.draw(4, 1, 0, 0);
+        cmd.draw(4, 1, 0, 0);
 
-    cmd.endRendering();
-
-    vk::RenderingAttachmentInfo artcode_attachment_info{};
-    artcode_attachment_info.imageView   = *this->artboard_image_views;
-    artcode_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
-    artcode_attachment_info.loadOp      = vk::AttachmentLoadOp::eLoad;
-    artcode_attachment_info.storeOp     = vk::AttachmentStoreOp::eStore;
-
-    vk::RenderingInfo artcode_rendering_info{};
-    artcode_rendering_info.renderArea.offset = vk::Offset2D{0, 0};
-    artcode_rendering_info.renderArea.extent =
-        vk::Extent2D{this->artboard_extent.width, this->artboard_extent.height};
-    artcode_rendering_info.layerCount           = 1;
-    artcode_rendering_info.colorAttachmentCount = 1;
-    artcode_rendering_info.pColorAttachments    = &artcode_attachment_info;
-
-    // render the shapes
-    cmd.beginRendering(artcode_rendering_info);
-
-    cmd.setViewport(
-        0, vk::Viewport{0.0f, 0.0f, static_cast<float>(this->artboard_extent.width),
-                        static_cast<float>(this->artboard_extent.height), 0.0f, 1.0f});
-    cmd.setScissor(
-        0, vk::Rect2D{vk::Offset2D{0, 0}, vk::Extent2D{this->artboard_extent.width,
-                                                       this->artboard_extent.height}});
-
-    for (size_t i = this->push_constants.size(); i > 0; i--) {
-        const auto idx = i - 1;
-
-        cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, this->artcode_pipeline);
-
-        cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, this->artcode_layout, 0,
-                               *this->artcode_descriptor_sets[idx], nullptr);
-
-        cmd.pushConstants<PushConstants>(*this->artcode_layout,
-                                         vk::ShaderStageFlagBits::eVertex |
-                                             vk::ShaderStageFlagBits::eFragment,
-                                         0, this->push_constants[idx]);
-
-        cmd.draw(6, 1, 0, 0);
+        cmd.endRendering();
     }
-    cmd.endRendering();
+
+    // render artcode shapes
+    {
+        vk::RenderingAttachmentInfo artcode_attachment_info{};
+        artcode_attachment_info.imageView   = *this->artboard_image_views;
+        artcode_attachment_info.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
+        artcode_attachment_info.loadOp      = vk::AttachmentLoadOp::eLoad;
+        artcode_attachment_info.storeOp     = vk::AttachmentStoreOp::eStore;
+
+        vk::RenderingInfo artcode_rendering_info{};
+        artcode_rendering_info.renderArea.offset = vk::Offset2D{0, 0};
+        artcode_rendering_info.renderArea.extent =
+            vk::Extent2D{this->artboard_extent.width, this->artboard_extent.height};
+        artcode_rendering_info.layerCount           = 1;
+        artcode_rendering_info.colorAttachmentCount = 1;
+        artcode_rendering_info.pColorAttachments    = &artcode_attachment_info;
+
+        cmd.beginRendering(artcode_rendering_info);
+
+        cmd.setViewport(
+            0, vk::Viewport{0.0f, 0.0f, static_cast<float>(this->artboard_extent.width),
+                            static_cast<float>(this->artboard_extent.height), 0.0f, 1.0f});
+        cmd.setScissor(0, vk::Rect2D{vk::Offset2D{0, 0},
+                                     vk::Extent2D{this->artboard_extent.width,
+                                                  this->artboard_extent.height}});
+
+        for (size_t i = this->push_constants.size(); i > 0; i--) {
+            const auto idx = i - 1;
+
+            cmd.bindPipeline(vk::PipelineBindPoint::eGraphics, this->artcode_pipeline);
+
+            cmd.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, this->artcode_layout,
+                                   0, *this->artcode_descriptor_sets[idx], nullptr);
+
+            cmd.pushConstants<PushConstants>(*this->artcode_layout,
+                                             vk::ShaderStageFlagBits::eVertex |
+                                                 vk::ShaderStageFlagBits::eFragment,
+                                             0, this->push_constants[idx]);
+
+            cmd.draw(6, 1, 0, 0);
+        }
+        cmd.endRendering();
+    }
 
     transition_image_layout(
         this->artboard_image, cmd, vk::ImageLayout::eColorAttachmentOptimal,
@@ -321,8 +345,7 @@ void ArtcodeBuffer::record_artboard_draw(const vk::raii::CommandBuffer& cmd) {
         vk::PipelineStageFlagBits2::eFragmentShader, vk::ImageAspectFlagBits::eColor);
 };
 
-// FIXME:the shapes looks smaller and doesnt match to what artboard has
-// also background is transparent as it is missing
+// FIXME:the shapes looks smaller and doesnt match what artboard rendered
 [[nodiscard]]
 vk::raii::DeviceMemory
 ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {

@@ -26,7 +26,7 @@ void UIManager::render() {
             if (start_screen->dimensions_acquired()) {
                 this->artboard_size = start_screen->get_artboard_size();
                 // uses global variable to render texture in canvas
-                Artboard::set_artboard_size({this->artboard_size.x, this->artboard_size.y});
+                Artboard::set_artboard_size(this->artboard_size);
 
                 // clear the vector and its uniq ptr
                 this->start_ui.clear();
