@@ -15,6 +15,7 @@ ArtcodeCommands::ArtcodeCommands(const vk::raii::Device& device,
     artcode_create_command_buffer();
     artcode_create_descriptor_pool();
     artcode_create_descriptor_set();
+    artcode_update_ubo_descriptor();
 };
 
 void ArtcodeCommands::artcode_create_command_pool() {
@@ -66,8 +67,9 @@ void ArtcodeCommands::artcode_create_descriptor_set() {
     set_alloc_info.pSetLayouts        = layouts.data();
 
     this->artcode_descriptor_sets = this->device.allocateDescriptorSets(set_alloc_info);
+};
 
-    // TODO:move the write of ubo to different place or use a difference function
+void ArtcodeCommands::artcode_update_ubo_descriptor() {
     for (uint32_t i = 0; i < ArtcodeCommands::MAX_INSTANCES; i++) {
         vk::DescriptorBufferInfo buffer_info{};
         buffer_info.buffer = *this->uniform_buffer;

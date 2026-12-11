@@ -33,4 +33,6 @@ class ArtcodeCommands {
     void artcode_create_descriptor_pool();
 
     void artcode_create_descriptor_set();
+
+    void artcode_update_ubo_descriptor();
 };

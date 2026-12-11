@@ -54,6 +54,7 @@ void CanvasRenderer::set_canvas_commands() {
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
         this->artcode_commands->artcode_command_pool,
+        this->graphics_pipeline->descriptor_set_layout,
         this->artboard_commands->artboard_descriptor_set,
         this->artcode_commands->artcode_descriptor_sets,
         this->graphics_pipeline->pipeline, this->graphics_pipeline->layout,
@@ -285,11 +286,13 @@ void CanvasRenderer::save_art() {
             // create image and image views
             this->artcode_buffer->create_artboard_image();
             this->artcode_buffer->create_artboard_image_views();
-            // run the buffer
+            // run the bufferw
             this->artcode_buffer->create_artboard_buffer();
+            // create own descriptor set
+            this->artcode_buffer->export_image_descriptor_set();
+            // allocate ubo size and pass to the descriptor set
             this->artcode_buffer->buffer_update_descriptor();
 
-            // FIXME:ubo doesnt get pass
             // TODO:use the artboard ppi
             // uses a non zoom and pan state
             ArtboardBuffer img_export_ubo{

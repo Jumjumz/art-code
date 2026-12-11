@@ -27,8 +27,10 @@ void Application::loop() {
             // ensure canvas functions are only executed if canvas commands is not null
             if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
                 this->canvas.artboard_setup(this->ui_manager.artboard_size);
-                // transfer show main ui to canvas
-                this->canvas.show_main_ui = this->ui_manager.show_main_ui;
+                // assign canvas show main ui once
+                if (!this->canvas.show_main_ui)
+                    this->canvas.show_main_ui = this->ui_manager.show_main_ui;
+
                 this->canvas.record_artboard_command(this->current_frame);
 
                 if (this->canvas.buffer_exist())
