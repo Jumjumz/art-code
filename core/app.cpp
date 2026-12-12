@@ -114,6 +114,7 @@ void Application::loop() {
                 this->canvas.save_art();
             }
         } else {
+            // only renders the imgui UI
             record_imgui_command();
         }
         buffers.push_back(*this->commands.imgui_command_buffers[this->current_frame]);

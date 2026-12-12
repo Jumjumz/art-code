@@ -11,6 +11,8 @@ ArtcodeCommands::ArtcodeCommands(const vk::raii::Device& device,
       descriptor_set_layout(descriptor_set_layout),
       graphics_family(graphics_family),
       MAX_FRAMES_IN_FLIGHT(MAX_FRAMES_IN_FLIGHT) {
+    this->artcode_descriptor_sets.reserve(ArtcodeCommands::MAX_INSTANCES);
+
     artcode_create_command_pool();
     artcode_create_command_buffer();
     artcode_create_descriptor_pool();

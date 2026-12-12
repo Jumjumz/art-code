@@ -1,12 +1,10 @@
 #include "artcode_buffer.hpp"
 #include "transition_image.hpp"
-#include "vk_types.hpp"
 #include <cstring>
 
 ArtcodeBuffer::ArtcodeBuffer(
     const vk::raii::PhysicalDevice& phys_device, const vk::raii::Device& device,
     const vk::raii::Queue& graphics_queue, const vk::raii::CommandPool& command_pool,
-    const vk::raii::DescriptorSetLayout&        artboard_set_layout,
     const std::vector<vk::raii::DescriptorSet>& artboard_descriptor_sets,
     const std::vector<vk::raii::DescriptorSet>& artcode_descriptor_sets,
     const vk::raii::Pipeline&                   artboard_pipeline,
@@ -17,7 +15,6 @@ ArtcodeBuffer::ArtcodeBuffer(
       device(device),
       graphics_queue(graphics_queue),
       command_pool(command_pool),
-      artboard_set_layout(artboard_set_layout),
       artboard_descriptor_sets(artboard_descriptor_sets),
       artcode_descriptor_sets(artcode_descriptor_sets),
       artboard_pipeline(artboard_pipeline),
@@ -199,78 +196,6 @@ void ArtcodeBuffer::create_artboard_image_views() {
         vk::raii::ImageView{this->device, image_view_info, nullptr};
 };
 
-void ArtcodeBuffer::create_artboard_buffer() {
-    vk::BufferCreateInfo buffer_info{};
-    buffer_info.size        = sizeof(ArtboardBuffer);
-    buffer_info.usage       = vk::BufferUsageFlagBits::eUniformBuffer;
-    buffer_info.sharingMode = vk::SharingMode::eExclusive;
-
-    this->artboard_uniform_buffer = vk::raii::Buffer{this->device, buffer_info, nullptr};
-
-    // allocate memory to the uniform buffer
-    vk::MemoryRequirements mem_requirements =
-        this->artboard_uniform_buffer.getMemoryRequirements();
-
-    vk::MemoryAllocateInfo mem_alloc_info{};
-    mem_alloc_info.allocationSize  = mem_requirements.size;
-    mem_alloc_info.memoryTypeIndex = find_memory_type(
-        mem_requirements.memoryTypeBits, vk::MemoryPropertyFlagBits::eHostVisible |
-                                             vk::MemoryPropertyFlagBits::eHostCoherent);
-
-    this->artboard_uniform_buffer_memory =
-        vk::raii::DeviceMemory{this->device, mem_alloc_info, nullptr};
-
-    this->artboard_uniform_buffer.bindMemory(this->artboard_uniform_buffer_memory, 0);
-
-    this->artboard_uniform_buffer_mapped =
-        this->artboard_uniform_buffer_memory.mapMemory(0, sizeof(ArtboardBuffer));
-};
-
-void ArtcodeBuffer::export_image_descriptor_set() {
-    // create descriptor pool first
-    std::array<vk::DescriptorPoolSize, 1> pool_size = {
-        vk::DescriptorPoolSize{vk::DescriptorType::eUniformBuffer, 1}};
-
-    vk::DescriptorPoolCreateInfo pool_info{};
-    pool_info.flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet;
-    pool_info.maxSets       = 1;
-    pool_info.poolSizeCount = static_cast<uint32_t>(pool_size.size());
-    pool_info.pPoolSizes    = pool_size.data();
-
-    this->export_image_descriptor_pool =
-        vk::raii::DescriptorPool{this->device, pool_info, nullptr};
-
-    // create descriptor set
-    std::vector<vk::DescriptorSetLayout> layouts(1, *this->artboard_set_layout);
-
-    vk::DescriptorSetAllocateInfo set_alloc_info{};
-    set_alloc_info.descriptorPool     = *this->export_image_descriptor_pool;
-    set_alloc_info.descriptorSetCount = static_cast<uint32_t>(layouts.size());
-    set_alloc_info.pSetLayouts        = layouts.data();
-
-    this->exported_image_descriptor_sets =
-        this->device.allocateDescriptorSets(set_alloc_info);
-};
-
-// FIXME:this is wrong! should havve its own desctiptor set
-void ArtcodeBuffer::buffer_update_descriptor() {
-    vk::DescriptorBufferInfo buffer_info{};
-    buffer_info.buffer = *this->artboard_uniform_buffer;
-    buffer_info.offset = 0;
-    buffer_info.range  = sizeof(ArtboardBuffer);
-
-    vk::WriteDescriptorSet write_desc_set{};
-    write_desc_set.dstSet          = this->exported_image_descriptor_sets[0];
-    write_desc_set.dstBinding      = 0;
-    write_desc_set.dstArrayElement = 0;
-    write_desc_set.descriptorCount = 1;
-    write_desc_set.descriptorType  = vk::DescriptorType::eUniformBuffer;
-    write_desc_set.pBufferInfo     = &buffer_info;
-
-    this->device.updateDescriptorSets(write_desc_set, {});
-};
-
-// FIXME:should use export image artcode own descriptor set
 void ArtcodeBuffer::record_artboard_draw(const vk::raii::CommandBuffer& cmd) {
     transition_image_layout(this->artboard_image, cmd, vk::ImageLayout::eUndefined,
                             vk::ImageLayout::eColorAttachmentOptimal, {},
@@ -371,7 +296,6 @@ void ArtcodeBuffer::record_artboard_draw(const vk::raii::CommandBuffer& cmd) {
         vk::PipelineStageFlagBits2::eFragmentShader, vk::ImageAspectFlagBits::eColor);
 };
 
-// FIXME:the shapes looks smaller and doesnt match what artboard rendered
 [[nodiscard]]
 vk::raii::DeviceMemory
 ArtcodeBuffer::create_export_image_buffer(const vk::DeviceSize image_size) {

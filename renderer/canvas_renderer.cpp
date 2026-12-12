@@ -54,7 +54,6 @@ void CanvasRenderer::set_canvas_commands() {
     this->artcode_buffer = std::make_unique<ArtcodeBuffer>(
         this->physical_device, this->device, this->graphics_queue,
         this->artcode_commands->artcode_command_pool,
-        this->graphics_pipeline->descriptor_set_layout,
         this->artboard_commands->artboard_descriptor_set,
         this->artcode_commands->artcode_descriptor_sets,
         this->graphics_pipeline->pipeline, this->graphics_pipeline->layout,
@@ -272,29 +271,22 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
 };
 
 // FIXME:saving a png is way too slow!
-// should only save the artboard and not the entire extent!
+// saving image kinda janky!
 void CanvasRenderer::save_art() {
     if (SaveFile::has_path) {
-        const auto& artboard = Artboard::get_artboard_size();
-
-        const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
-                                              static_cast<uint32_t>(artboard.y), 1};
-
-        // assign extent to artcode buffer
-        this->artcode_buffer->artboard_extent = artboard_extent;
         {
+            const auto& artboard = Artboard::get_artboard_size();
+
+            const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
+                                                  static_cast<uint32_t>(artboard.y), 1};
+
+            // assign extent to artcode buffer
+            this->artcode_buffer->artboard_extent = artboard_extent;
             // create image and image views
             this->artcode_buffer->create_artboard_image();
             this->artcode_buffer->create_artboard_image_views();
-            // run the bufferw
-            this->artcode_buffer->create_artboard_buffer();
-            // create own descriptor set
-            this->artcode_buffer->export_image_descriptor_set();
-            // allocate ubo size and pass to the descriptor set
-            this->artcode_buffer->buffer_update_descriptor();
 
-            // TODO:use the artboard ppi
-            // uses a non zoom and pan state
+            // uses a non zoom and pan ubo
             ArtboardBuffer img_export_ubo{
                 .proj  = glm::ortho(0.0f, artboard.x, 0.0f, artboard.y, -1.0f, 1.0f),
                 .view  = glm::mat4(1.0f),
@@ -302,11 +294,11 @@ void CanvasRenderer::save_art() {
                 .reso  = {artboard.x, artboard.y},
                 .ppi   = artboard.z};
 
-            memcpy(this->artcode_buffer->artboard_uniform_buffer_mapped, &img_export_ubo,
+            memcpy(this->vk_buffers.artboard_uniform_buffer_mapped, &img_export_ubo,
                    sizeof(img_export_ubo));
         }
-        const auto width  = static_cast<int>(artboard_extent.width);
-        const auto height = static_cast<int>(artboard_extent.height);
+        const auto width = static_cast<int>(this->artcode_buffer->artboard_extent.width);
+        const auto height = static_cast<int>(this->artcode_buffer->artboard_extent.height);
 
         const auto image_size = width * height * 4;
 
@@ -327,8 +319,6 @@ void CanvasRenderer::save_art() {
 
         // return to orig state
         SaveFile::has_path = false;
-        // return to null after use
-        this->artcode_buffer->artboard_uniform_buffer_mapped = nullptr;
     }
 };
 
