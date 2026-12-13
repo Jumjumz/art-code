@@ -26,10 +26,12 @@ void Application::loop() {
 
             // ensure canvas functions are only executed if canvas commands is not null
             if (this->ui_manager.show_main_ui && this->canvas.artboard_commands) {
-                this->canvas.artboard_setup(this->ui_manager.artboard_size);
-                // assign canvas show main ui once
-                if (!this->canvas.show_main_ui)
-                    this->canvas.show_main_ui = this->ui_manager.show_main_ui;
+                // transfer data once
+                if (!this->canvas.show_main_ui) {
+                    this->canvas.artboard_size = this->ui_manager.artboard_size;
+                    this->canvas.show_main_ui  = this->ui_manager.show_main_ui;
+                }
+                this->canvas.artboard_setup();
 
                 this->canvas.record_artboard_command(this->current_frame);
 
@@ -54,7 +56,7 @@ void Application::loop() {
             // init pipeline and commands
             this->canvas.set_canvas_pipeline();
             this->canvas.set_canvas_commands();
-            // set to false to not run this if block after init
+            // return to orig state
             this->canvas.vulkan_init = false;
         }
 
@@ -114,7 +116,7 @@ void Application::loop() {
                 this->canvas.save_art();
             }
         } else {
-            // only renders the imgui UI
+            // only renders imgui UI
             record_imgui_command();
         }
         buffers.push_back(*this->commands.imgui_command_buffers[this->current_frame]);

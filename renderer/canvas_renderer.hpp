@@ -29,6 +29,8 @@ class CanvasRenderer {
     bool vulkan_init  = true;
     bool show_main_ui = false;
 
+    glm::vec3 artboard_size = {0.0f, 0.0f, 0.0f};
+
     void set_canvas_pipeline();
 
     void set_canvas_commands();
@@ -43,7 +45,7 @@ class CanvasRenderer {
 
     void canvas_events(GLFWwindow* app_window);
 
-    void artboard_setup(const glm::vec3& artboard_size);
+    void artboard_setup();
 
     void record_artboard_command(const uint32_t current_frame);
 

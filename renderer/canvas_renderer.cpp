@@ -232,7 +232,7 @@ void CanvasRenderer::canvas_events(GLFWwindow* app_window) {
         });
 };
 
-void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
+void CanvasRenderer::artboard_setup() {
     auto view = glm::mat4(1.0f);
     {
         // get canvas center
@@ -254,7 +254,7 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
             view, glm::vec3(CanvasControls::panning.x, -CanvasControls::panning.y, 0.0f));
     }
 
-    const auto width = artboard_size.x, height = artboard_size.y;
+    const auto width = this->artboard_size.x, height = this->artboard_size.y;
 
     ArtboardBuffer ab_ubo{
         .proj = glm::ortho(0.0f, static_cast<float>(this->vk_buffers.extent.width), 0.0f,
@@ -271,14 +271,14 @@ void CanvasRenderer::artboard_setup(const glm::vec3& artboard_size) {
 };
 
 // FIXME:saving a png is way too slow!
-// saving image kinda janky!
+// saving image displays the expot img ubo for a
+// moment then return to the old ubo which kinda sucks
 void CanvasRenderer::save_art() {
     if (SaveFile::has_path) {
         {
-            const auto& artboard = Artboard::get_artboard_size();
-
-            const vk::Extent3D artboard_extent = {static_cast<uint32_t>(artboard.x),
-                                                  static_cast<uint32_t>(artboard.y), 1};
+            const vk::Extent3D artboard_extent = {
+                static_cast<uint32_t>(this->artboard_size.x),
+                static_cast<uint32_t>(this->artboard_size.y), 1};
 
             // assign extent to artcode buffer
             this->artcode_buffer->artboard_extent = artboard_extent;
@@ -288,11 +288,12 @@ void CanvasRenderer::save_art() {
 
             // uses a non zoom and pan ubo
             ArtboardBuffer img_export_ubo{
-                .proj  = glm::ortho(0.0f, artboard.x, 0.0f, artboard.y, -1.0f, 1.0f),
+                .proj  = glm::ortho(0.0f, this->artboard_size.x, 0.0f,
+                                    this->artboard_size.y, -1.0f, 1.0f),
                 .view  = glm::mat4(1.0f),
                 .model = glm::mat4(1.0f),
-                .reso  = {artboard.x, artboard.y},
-                .ppi   = artboard.z};
+                .reso  = {this->artboard_size.x, this->artboard_size.y},
+                .ppi   = this->artboard_size.z};
 
             memcpy(this->vk_buffers.artboard_uniform_buffer_mapped, &img_export_ubo,
                    sizeof(img_export_ubo));
