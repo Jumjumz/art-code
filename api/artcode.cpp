@@ -332,6 +332,8 @@ void Triangle::shape_type() {
 
 using Pen = Art::Pen;
 
+// TODO:when fill == true, do an automatic closer
+// point instead of letting users do it
 Pen::Pen()
     : s_index(ShapeRegistry::size),
       _distort(std::make_unique<Distort>()) {
@@ -351,15 +353,15 @@ void Pen::point(float x, float y) {
 
 void Pen::curve(float h_x, float h_y) {
     constexpr int ID     = 2;
-    const Vec2    HANDLE = {h_x, h_y};
+    const Vec2    handle = {h_x, h_y};
 
     auto& pen = ShapeRegistry::instances[this->s_index].shape_pen;
     if (pen.size < 500) {
-        // NOTE:this is added so that we dont add array in index -1
+        // NOTE:this is added so that we dont add a value in index -1
         // this is for situations where curve is called first
         // check if we are at the beginning of the array
         if (pen.size == 0) {
-            pen.pen_data[pen.size].position = HANDLE;
+            pen.pen_data[pen.size].position = handle;
             // id = 2 is the curve indicator
             pen.pen_data[pen.size].id = ID;
         } else {
@@ -367,7 +369,7 @@ void Pen::curve(float h_x, float h_y) {
             // 0 is the indicator that the next point is the HANDLE
             pen.pen_data[pen.size - 1].id = 0;
             // add handle to current index
-            pen.pen_data[pen.size].position = HANDLE;
+            pen.pen_data[pen.size].position = handle;
             // id = 2 is the curve indicator
             pen.pen_data[pen.size].id = ID;
         }
@@ -382,7 +384,7 @@ void Pen::style(bool fill, float stroke, float rotate) {
 };
 
 void Pen::style(Style style) {
-    // Pen defaults to stroke render
+    // Pen defaults for a stroke render
     if (!style.fill.has_value())
         style.fill.emplace(false);
 

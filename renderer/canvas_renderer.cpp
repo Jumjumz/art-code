@@ -14,6 +14,9 @@
 #include <GLFW/glfw3.h>
 #include <glm/ext/matrix_clip_space.hpp>
 
+// TODO:update the overall architecture of the codebase, chnage how Vulkan resources
+// are passed and buffer creation, current implementation is repetitive and unmaintanable
+// to some extent
 CanvasRenderer::CanvasRenderer(const vk::raii::PhysicalDevice& physical_device,
                                const vk::raii::Device&         device,
                                const vk::raii::Queue&          graphics_queue,
