@@ -1,7 +1,8 @@
 #include "components/comp.hpp"
 #include <artcode.hpp>
 
-// This code documents how to creat shapes and add attributes to the shapes
+// This code documents how to creat shapes and add methods(attributes) to the shapes
+// to transform or define how they appear in the artboard
 int main() {
     // Setting a background color for the artboard
     Art::BackgroundColor("#FFFFFF");
@@ -14,7 +15,7 @@ int main() {
     sq.color("#BE1A1A");
 
     // Another example of a quad with different geometry and other shape attributes
-    // looking at the style attribute, settign the fill to false makes it an annular
+    // looking at the style method, settign the fill to false makes it an annular
     // shape and with it you can provide the stroke size of it
     // Art::Quad qd;
     // qd.geometry({100.0f, 100.0f}, 100.0f, 100.0f);
@@ -71,8 +72,8 @@ int main() {
     // distort can still be applied
     // pn.distort(true).odd(5, 300);
 
-    // draw function is called always at the end of all shape instances
-    // the draw function is responsible for rendering all instances
+    // draw method is called always at the end of all shape instances
+    // and is responsible for rendering all defined shape instances
     Art::Draw();
 
     return 0;

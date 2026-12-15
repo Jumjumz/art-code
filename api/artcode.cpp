@@ -357,8 +357,9 @@ void Pen::curve(float h_x, float h_y) {
 
     auto& pen = ShapeRegistry::instances[this->s_index].shape_pen;
     if (pen.size < 500) {
-        // NOTE:this is added so that we dont add a value in index -1
-        // this is for situations where curve is called first
+        // NOTE:a size check is added to not attempt to insert
+        // a value in index -1, which will error out as size is a
+        // size_t type. This is for situations where curve is called first
         // check if we are at the beginning of the array
         if (pen.size == 0) {
             pen.pen_data[pen.size].position = handle;
