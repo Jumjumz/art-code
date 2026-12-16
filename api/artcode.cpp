@@ -416,7 +416,7 @@ void Art::Draw() {
     // load shared memory
     Shared::Memory::load_shared_memory();
     {
-        // check size first
+        // check size and throw if size < 500
         ShapeRegistry::check_instance_size();
 
         const auto shape_size = ShapeRegistry::get_size();
@@ -455,7 +455,7 @@ void Art::Draw() {
             // increment instance size, mutates instance size per loop execution
             Shared::Memory::increment_instance_size();
         }
-        // reset registry after transfering data to shared memory
+        // reset registry after data transfer to shared memory
         ShapeRegistry::reset_registry();
     }
 };

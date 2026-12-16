@@ -1,4 +1,3 @@
-#include "components/comp.hpp"
 #include <artcode.hpp>
 
 // This code documents how to creat shapes and add methods(attributes) to the shapes
@@ -36,7 +35,7 @@ int main() {
     // move their represented axis i.e 1, 5 for x axis and 3, 7 for y axis while even can
     // represent the corners of the mesh and can manipulate both axis
     Art::Quad rc;
-    rc.geometry({100, 300}, 300, 100);
+    rc.geometry({150, 300}, 300, 100);
     rc.style({.fill = false, .stroke = 20.0f});
     rc.distort(true).odd(3, 100).even(0, {-100, -100});
     rc.color("#FFD400");
