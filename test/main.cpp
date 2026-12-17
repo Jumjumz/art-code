@@ -59,15 +59,13 @@ int main() {
     // The pen follows Photoshop/Illustrator, the idea is the curve method NEEDS to be
     // called in between points as shown in the example below
     Art::Pen pn;
-    // if fill == true then it is the user's responsibility
-    // to close the pen to create a filled shape
+    // if fill == true then pen will it will auto
+    // close the pen to create a filled shape
     // pn.style({.fill = true});
     pn.color("#3730AA");
     pn.point(200, 50);  // point A
     pn.curve(600, -50); // handle, amount of curve applied to the line
     pn.point(300, 600); // point B
-    // closes pen to create a filled shape
-    // pn.point(200, 50);
     // distort can still be applied
     // pn.distort(true).odd(5, 300);
 

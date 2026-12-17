@@ -138,7 +138,7 @@ void main() {
       aa_coverage = 1.0f - smoothstep(-aa_spread, aa_spread, d);
     }
   } else {
-    // annular quad has uneven stroke size
+    // FIXME:annular quad has uneven stroke size
     float outer = 1.0f - smoothstep(-aa_spread, aa_spread, d);
     if (shape == 3) {
       aa_coverage = 1.0f - smoothstep(pen_stroke - aa_spread, pen_stroke + aa_spread, abs(d));

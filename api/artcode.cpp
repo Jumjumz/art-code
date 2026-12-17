@@ -332,8 +332,6 @@ void Triangle::shape_type() {
 
 using Pen = Art::Pen;
 
-// TODO:when fill == true, do an automatic closer
-// point instead of letting users do it
 Pen::Pen()
     : s_index(ShapeRegistry::size),
       _distort(std::make_unique<Distort>()) {
@@ -422,7 +420,7 @@ void Art::Draw() {
         const auto shape_size = ShapeRegistry::get_size();
 
         for (size_t i = 0; i < shape_size; i++) {
-            const auto& shape = ShapeRegistry::instances[i];
+            auto& shape = ShapeRegistry::instances[i];
 
             const auto shape_type = shape.shape_type;
             const auto mesh_size  = shape_mesh(shape_type, i);
@@ -433,6 +431,7 @@ void Art::Draw() {
             constants.pos        = shape.position;
             constants.shape_data = shape.shape_data;
             constants.mesh_size  = mesh_size;
+
             // triangle uses these in shaders instead of shape data
             constants.p0 = shape.p0;
             constants.p1 = shape.p1;
@@ -449,8 +448,17 @@ void Art::Draw() {
             Shared::Memory::register_distort_data(shape.shape_distort.distort_data,
                                                   shape.shape_distort.size);
 
-            Shared::Memory::register_pen_data(shape.shape_pen.pen_data,
-                                              shape.shape_pen.size);
+            // NOTE:auto adds the first index value if pen fill == true
+            // to create a shape by closing the pen
+            auto pen = shape.shape_pen;
+            if (shape.shape_type == static_cast<int>(ShapeType::Pen) && shape.fill) {
+                pen.size++;
+                // pass data to new last index
+                pen.pen_data[pen.size - 1].id       = pen.pen_data[0].id;
+                pen.pen_data[pen.size - 1].position = pen.pen_data[0].position;
+            }
+
+            Shared::Memory::register_pen_data(pen.pen_data, pen.size);
 
             // increment instance size, mutates instance size per loop execution
             Shared::Memory::increment_instance_size();

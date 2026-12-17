@@ -141,7 +141,7 @@ namespace Art {
         void shape_type();
     };
 
-    ARTCODE_API void BackgroundColor(const char* color, float opacity = 1.0f);
+    ARTCODE_API void BackgroundColor(const char* color = "#FFFFFF", float opacity = 1.0f);
 
     ARTCODE_API void Draw();
 
