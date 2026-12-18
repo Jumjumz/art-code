@@ -12,6 +12,7 @@ void TemplateGallery::render() {
     this->work_size = viewport->WorkSize;
     this->work_pos  = viewport->WorkPos;
 
+    // uses 70% of the window width
     ImGui::SetNextWindowSize(ImVec2{this->work_size.x * 0.7f, this->work_size.y});
     ImGui::SetNextWindowPos(ImVec2{this->work_pos.x, this->work_pos.y});
 
@@ -23,7 +24,7 @@ void TemplateGallery::render() {
                      ImGuiWindowFlags_NoScrollWithMouse);
 
     ImGui::Text("Template Gallery");
-    static glm::vec3 artboard_size;
+    static glm::vec3 artboard_size = {0.0f, 0.0f, 0.0f};
     for (const auto& [text, val] : ArtboardTemplates::TEMPLATES) {
         if (ImGui::Button(text.c_str())) {
             ImGui::FileBrowser file(ImGuiFileBrowserFlags_SelectDirectory |

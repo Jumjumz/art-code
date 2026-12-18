@@ -35,6 +35,9 @@ mat3 square_to_quad  (vec2 q0, vec2 q1, vec2 q2, vec2 q3);
 vec2 get_center      (vec2 positions[6]);
 vec2 rotate          (vec2 pos, vec2 center);
 
+// FIXME:when annular quad is distorted the stroke size is uneven
+// FIXME:distorting shapes are not that good yet, some parts are
+// not accurate especially for annular shapes
 void main() {
   // NOTE:separated the mesh positions and the skewed positions
   const vec2 mesh_positions[6] = shape_mesh();

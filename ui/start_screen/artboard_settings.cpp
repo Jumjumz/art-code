@@ -12,6 +12,7 @@ void ArtboardSettings::render() {
     this->work_size = this->viewport->WorkSize;
     this->work_pos  = this->viewport->WorkPos;
 
+    // uses 30% of the window width
     const float width  = this->work_size.x * 0.3f;
     const float height = this->work_size.y;
     const float pos_x  = this->work_size.x - width;
@@ -24,7 +25,7 @@ void ArtboardSettings::render() {
     static float ab_width  = 1920.0f;
     static float ab_height = 1080.0f;
 
-    const std::vector<std::string> buttons = {"Create", "Open"};
+    const std::array<std::string, 2> buttons = {"Create", "Open"};
 
     // removes padding
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{20.0f, 20.0f});
