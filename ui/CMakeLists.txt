@@ -3,6 +3,7 @@ add_library(ui
   ui_manager.cpp
   start_screen/artboard_settings.cpp
   start_screen/template_gallery.cpp
+  start_screen/texteditor_selector.cpp
   workspace/build_panel.cpp
   workspace/canvas.cpp
   workspace/console.cpp
