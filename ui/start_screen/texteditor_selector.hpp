@@ -2,10 +2,12 @@
 
 #include "start_screen.hpp"
 
-// TODO:add declarations for text editor selector
 class TextEditorSelector : public StartScreen {
   public:
+    TextEditorSelector();
+
     void render() override;
 
   private:
+    void select_editor();
 };

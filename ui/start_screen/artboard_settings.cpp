@@ -22,19 +22,18 @@ void ArtboardSettings::render() {
     ImGui::SetNextWindowPos(ImVec2{pos_x, pos_y});
 
     // init values
-    static float ab_width  = 1920.0f;
-    static float ab_height = 1080.0f;
+    static float ab_width = 1920.0f, ab_height = 1080.0f;
 
     const std::array<std::string, 2> buttons = {"Create", "Open"};
 
     // removes padding
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{20.0f, 20.0f});
 
-    ImGui::Begin("##artboard-settings", nullptr,
+    ImGui::Begin("##custom-dimentions", nullptr,
                  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
                      ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar |
                      ImGuiWindowFlags_NoScrollWithMouse);
-    ImGui::Text("Artboard Settings");
+    ImGui::Text("Custom Dimensions");
     ImGui::DragFloat("Width", &ab_width, 1.0f, 10.0f, 5000.0f, "%.0f");
     ImGui::DragFloat("Height", &ab_height, 1.0f, 10.0f, 5000.0f, "%.0f");
 

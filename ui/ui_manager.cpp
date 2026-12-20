@@ -1,15 +1,18 @@
 #include "ui_manager.hpp"
 #include "start_screen/artboard_settings.hpp"
 #include "start_screen/template_gallery.hpp"
+#include "start_screen/texteditor_selector.hpp"
 #include "vk_types.hpp"
 #include "workspace/canvas.hpp"
 #include "workspace/development.hpp"
 
 UIManager::UIManager()
-    : artboard_size(100.0f, 100.0f, 72.0f) {
+    : artboard_size(1920.0f, 1080.0f, 72.0f) {
     // init start screen
+    this->start_ui.reserve(3);
     this->start_ui.push_back(std::make_unique<TemplateGallery>());
     this->start_ui.push_back(std::make_unique<ArtboardSettings>());
+    this->start_ui.push_back(std::make_unique<TextEditorSelector>());
 };
 
 void UIManager::render() {
