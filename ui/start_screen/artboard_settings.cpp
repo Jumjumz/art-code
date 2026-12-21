@@ -1,6 +1,8 @@
 #include "artboard_settings.hpp"
 #include "nav_items.hpp"
 
+const std::array<std::string, 2> BUTTONS = {"Create", "Open"};
+
 ArtboardSettings::ArtboardSettings() {
     this->file_dialog.SetTitle("Create Custom Project");
 };
@@ -12,9 +14,9 @@ void ArtboardSettings::render() {
     this->work_size = this->viewport->WorkSize;
     this->work_pos  = this->viewport->WorkPos;
 
-    // uses 30% of the window width
+    // uses 30% of the window width and 60% of window height
     const float width  = this->work_size.x * 0.3f;
-    const float height = this->work_size.y;
+    const float height = this->work_size.y * 0.6f;
     const float pos_x  = this->work_size.x - width;
     const float pos_y  = this->work_pos.y;
 
@@ -23,8 +25,6 @@ void ArtboardSettings::render() {
 
     // init values
     static float ab_width = 1920.0f, ab_height = 1080.0f;
-
-    const std::array<std::string, 2> buttons = {"Create", "Open"};
 
     // removes padding
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{20.0f, 20.0f});
@@ -37,7 +37,7 @@ void ArtboardSettings::render() {
     ImGui::DragFloat("Width", &ab_width, 1.0f, 10.0f, 5000.0f, "%.0f");
     ImGui::DragFloat("Height", &ab_height, 1.0f, 10.0f, 5000.0f, "%.0f");
 
-    for (const auto& button : buttons) {
+    for (const auto& button : BUTTONS) {
         if (ImGui::Button(button.c_str(), ImVec2{60, 20})) {
             if (button == "Create") {
                 // reinitialize file browser
