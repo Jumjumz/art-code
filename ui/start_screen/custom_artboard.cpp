@@ -1,15 +1,13 @@
-#include "artboard_settings.hpp"
+#include "custom_artboard.hpp"
 #include "nav_items.hpp"
 
 const std::array<std::string, 2> BUTTONS = {"Create", "Open"};
 
-ArtboardSettings::ArtboardSettings() {
-    this->file_dialog.SetTitle("Create Custom Project");
-};
+CustomArtboard::CustomArtboard() { this->file_dialog.SetTitle("Create Custom Project"); };
 
 // TODO:when opening the .rcd sln file it should also open another program which is the
 // text editor, store the default text editor somewhere in the program to load it right away
-void ArtboardSettings::render() {
+void CustomArtboard::render() {
     this->viewport  = ImGui::GetMainViewport();
     this->work_size = this->viewport->WorkSize;
     this->work_pos  = this->viewport->WorkPos;
@@ -82,7 +80,7 @@ void ArtboardSettings::render() {
     }
 };
 
-void ArtboardSettings::create_new_project(const glm::vec3& dimensions) {
+void CustomArtboard::create_new_project(const glm::vec3& dimensions) {
     if (this->file_dialog.HasSelected()) {
         if (this->build.set_project_directory(this->file_dialog.GetSelected(), dimensions)) {
             // pass path to global project path
@@ -98,7 +96,7 @@ void ArtboardSettings::create_new_project(const glm::vec3& dimensions) {
     }
 };
 
-void ArtboardSettings::set_artboard_dimensions(const glm::vec3& dimensions) {
+void CustomArtboard::set_artboard_dimensions(const glm::vec3& dimensions) {
     this->artboard_size  = dimensions;
     this->has_dimensions = true;
 };

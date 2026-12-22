@@ -1,7 +1,7 @@
 add_library(ui
   main_nav.cpp
   ui_manager.cpp
-  start_screen/artboard_settings.cpp
+  start_screen/custom_artboard.cpp
   start_screen/template_gallery.cpp
   start_screen/texteditor_selector.cpp
   workspace/build_panel.cpp

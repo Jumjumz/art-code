@@ -82,6 +82,7 @@ class StartScreen {
 
                 set_artboard_dimensions(dimensions);
             } else {
+                // FIXME:should have its own pop error and not just a console error
                 std::cerr
                     << "File not readable for this program, please select a .rcd file"
                     << std::endl;
@@ -101,6 +102,7 @@ class StartScreen {
 
         // check if itr reach with out finding the .rcd file
         if (itr == fs::directory_iterator{}) {
+            // TODO:should have its own error and not just a console error
             std::cerr << "Solution fle not found!" << std::endl;
         } else {
             ProjectPath::set_solution_file(itr->path());

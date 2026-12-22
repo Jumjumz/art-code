@@ -2,9 +2,9 @@
 
 #include "start_screen.hpp"
 
-class ArtboardSettings : public StartScreen {
+class CustomArtboard : public StartScreen {
   public:
-    ArtboardSettings();
+    CustomArtboard();
 
     void render() override;
 
